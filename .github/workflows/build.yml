@@ -12,6 +12,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Fetch Bruce lib submodules
+        run: |
+          git clone --depth 1 https://github.com/BruceDevices/Bruce.git /tmp/bruce_src
+          for d in DisplayDrivers SensorLib XPowersLib ESP32_Button RotaryEncoder Adafruit-PN532 Adafruit-BusIO; do
+            if [ ! -d "lib/$d" ] && [ -d "/tmp/bruce_src/lib/$d" ]; then
+              mkdir -p "lib/$d"
+              cp -r "/tmp/bruce_src/lib/$d/." "lib/$d/"
+            fi
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
