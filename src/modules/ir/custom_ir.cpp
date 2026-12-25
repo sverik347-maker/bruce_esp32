@@ -530,11 +530,11 @@ void sendKaseikyoCommand(String address, String command, bool hideDefaultUI) {
     // LSB First --> MSB First
     uint64_t msb_data = reverseBits(lsb_data, 48);
 
-    irsend.sendPanasonic64(msb_data, 48); // Sends MSB First
-
-    if (bruceConfigPins.irTxRepeats > 0) {
-        for (uint8_t i = 1; i <= bruceConfigPins.irTxRepeats; i++) { irsend.sendPanasonic64(msb_data, 48); }
-    }
+#if defined(SEND_PANASONIC64)
+    irsend.sendPanasonic64(msb_data, 48, bruceConfigPins.irTxRepeats); // Sends MSB First
+#else
+    irsend.send(decode_type_t::PANASONIC64, msb_data, 48, bruceConfigPins.irTxRepeats);
+#endif
 
     Serial.println(
         "Sent Kaseikyo Command" + (bruceConfigPins.irTxRepeats > 0
