@@ -1,0 +1,21 @@
+name: Build Bruce
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install platformio
+      - run: pio run -e CYD-2432S028
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bruce-firmware-bin
+          path: .pio/build/CYD-2432S028/*.bin
