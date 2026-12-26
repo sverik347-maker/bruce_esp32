@@ -1,19 +1,26 @@
 #include "core/bus_HAL.h"
+#include "core/mykeyboard.h"
 #include "core/powerSave.h"
 #include "core/utils.h"
 #include "hal/bright/bright.h"
 #include <Arduino.h>
 #include <interface.h>
 
+#ifndef ENCODER_INA
+#define ENCODER_INA 25
+#endif
+#ifndef ENCODER_INB
+#define ENCODER_INB 27
+#endif
+#ifndef SEL_BTN
+#define SEL_BTN 19
+#endif
+
 #define GT911_SLAVE_ADDRESS_L 0x5D
 
 #if defined(HAS_CAPACITIVE_TOUCH)
 #include "hal/device.h"
 #include "hal/inputs/touch.h"
-// GT911 and CST816S/CST820 both go through the HAL now (TOUCH_CTRL_GT911/TOUCH_CTRL_CST8XX). The
-// table reproduces the old per-rotation setMaxCoordinates/setSwapXY/setMirrorXY dance (GT911) and
-// the old CYD28_TouchscreenC::convertRawXY pre-transform composed with InputHandler's old
-// per-rotation remap (CST8xx) -- both driver families land on the exact same table.
 static DeviceTouch touchCfg() {
     DeviceTouch cfg;
 #if defined(TOUCH_CTRL_GT911)
@@ -42,7 +49,7 @@ static DeviceTouch touchCfg() {
 #include "CYD28_TouchscreenR.h"
 #include "hal/device.h"
 #include "hal/inputs/touch.h"
-extern CYD28_TouchR touch; // defined by hal/inputs/touch.cpp
+extern CYD28_TouchR touch;
 #define XPT2046_CS CYD28_TouchR_CS
 static DeviceTouch touchCfg() {
     DeviceTouch cfg;
@@ -65,58 +72,50 @@ static DeviceTouch touchCfg() {
 ** Description:   initial setup for the device
 ***************************************************************************************/
 void _setup_gpio() {
-    // Board's default/generic SPI bus (used by drivers without their own bus, e.g. RC522-SPI)
-    bruceConfigPins.outer_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
-    bruceConfigPins.PN532_bus = {(gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27};
-    bruceConfigPins.i2c_bus = {(gpio_num_t)27, (gpio_num_t)22}; // sda, scl
+    // Encoder + select button (active LOW with internal pull-ups)
+    pinMode(ENCODER_INA, INPUT_PULLUP);
+    pinMode(ENCODER_INB, INPUT_PULLUP);
+    pinMode(SEL_BTN, INPUT_PULLUP);
+
+    // Move outer/radio/I2C buses off GPIO 27 (used by encoder) and GPIO 19 (SEL_BTN)
+    bruceConfigPins.outer_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC};
+    bruceConfigPins.PN532_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC};
+    bruceConfigPins.i2c_bus = {GPIO_NUM_NC, (gpio_num_t)22}; // sda, scl
 
 #if defined(SYS_I2C_SDA) && defined(SYS_I2C_SCL)
-    bruceConfigPins.sys_i2c = {(gpio_num_t)SYS_I2C_SDA, (gpio_num_t)SYS_I2C_SCL}; // sda, scl
+    bruceConfigPins.sys_i2c = {(gpio_num_t)SYS_I2C_SDA, (gpio_num_t)SYS_I2C_SCL};
 #endif
 
-    bruceConfigPins.badusb_bus = {(gpio_num_t)22, (gpio_num_t)27}; // rx, tx (CH9329)
+    bruceConfigPins.badusb_bus = {(gpio_num_t)22, GPIO_NUM_NC};
     bruceConfigPins.irTx = 22;
-    bruceConfigPins.irRx = 27;
-    bruceConfigPins.rfTx = 27;
-    bruceConfigPins.rfRx = 22;
-    bruceConfigPins.SDCARD_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)5
-    }; // sck,miso,mosi,cs
+    bruceConfigPins.irRx = 35; // input-only, no pull-up
+    bruceConfigPins.rfTx = 22;
+    bruceConfigPins.rfRx = 35;
+
+    // Disable SD CS conflict with TFT_CS=5 until wired on a separate pin
+    bruceConfigPins.SDCARD_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC};
+
 #if defined(ST7796_DRIVER)
-    // CYD35_base variant (CYD-3248S035x)
     bruceConfigPins.rotation = 1;
-    bruceConfigPins.uart_bus = {(gpio_num_t)3, (gpio_num_t)1}; // rx, tx
-    bruceConfigPins.gps_bus = {(gpio_num_t)3, (gpio_num_t)1};  // rx, tx
-    bruceConfigPins.CC1101_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)35, (gpio_num_t)22, GPIO_NUM_NC
-    }; // sck,miso,mosi,cs,gdo0,gdo2
-    bruceConfigPins.NRF24_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)35, (gpio_num_t)22
-    }; // sck,miso,mosi,cs(ss),ce
+    bruceConfigPins.uart_bus = {(gpio_num_t)3, (gpio_num_t)1};
+    bruceConfigPins.gps_bus = {(gpio_num_t)3, (gpio_num_t)1};
+    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
+    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22};
 #if !defined(LITE_VERSION)
-    bruceConfigPins.W5500_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)35, (gpio_num_t)22, GPIO_NUM_NC
-    }; // sck,miso,mosi,cs,int,rst
+    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
 #endif
 #else
-    // CYD_base variant (CYD-2432Sxxx)
     bruceConfigPins.rotation = 3;
-    bruceConfigPins.uart_bus = {(gpio_num_t)1, (gpio_num_t)3}; // rx, tx
-    bruceConfigPins.gps_bus = {(gpio_num_t)1, (gpio_num_t)3};  // rx, tx
-    bruceConfigPins.CC1101_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, GPIO_NUM_NC
-    }; // sck,miso,mosi,cs,gdo0,gdo2
-    bruceConfigPins.NRF24_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22
-    }; // sck,miso,mosi,cs(ss),ce
+    bruceConfigPins.uart_bus = {(gpio_num_t)1, (gpio_num_t)3};
+    bruceConfigPins.gps_bus = {(gpio_num_t)1, (gpio_num_t)3};
+    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
+    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22};
 #if !defined(LITE_VERSION)
-    bruceConfigPins.W5500_bus = {
-        (gpio_num_t)18, (gpio_num_t)19, (gpio_num_t)23, (gpio_num_t)27, (gpio_num_t)22, GPIO_NUM_NC
-    }; // sck,miso,mosi,cs,int,rst
+    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
 #endif
 #endif
 
-#ifndef HAS_CAPACITIVE_TOUCH // Capacitive Touchscreen uses I2C to communicate
+#if defined(TOUCH_CTRL_XPT2046) && defined(XPT2046_CS) && (XPT2046_CS >= 0)
     pinMode(XPT2046_CS, OUTPUT);
     digitalWrite(XPT2046_CS, HIGH);
 #endif
@@ -147,23 +146,20 @@ void _post_setup_gpio() {
     }
 #endif
 #if defined(TOUCH_CTRL_CST8XX)
-    if (!hal_touch_init(touchCfg(), 0x15 /* CST816_SLAVE_ADDRESS -- also CST820's address */)) {
+    if (!hal_touch_init(touchCfg(), 0x15)) {
         Serial.println("Touch IC not Started");
         log_i("Touch IC not Started");
     } else log_i("Touch IC Started");
 #endif
 #if defined(TOUCH_CTRL_XPT2046)
-    hal_touch_init(touchCfg(), 0, TFT_MOSI == CYD28_TouchR_MOSI); // shared with the display SPI bus or on its own pins
-    // calibration: loadTouchCalibration()/calibrateTouch() in main.cpp (NVS "touch_cal")
+    hal_touch_init(touchCfg(), 0, TFT_MOSI == CYD28_TouchR_MOSI);
 #endif
 
-    // Brightness control must be initialized after tft in this case @Pirata
+#if defined(TFT_BL) && (TFT_BL >= 0)
     hal_bright_attach(TFT_BL);
     hal_bright_set(TFT_BL, 100);
+#endif
 
-    // Force sync color inversion to prevent bruceConf.json from overriding
-    // the value set in _setup_gpio(). For CYD variants with TFT_INVERSION_ON,
-    // the init() sequence sends INVON; we send INVOFF here to ensure normal colors.
 #ifdef TFT_INVERSION_ON
     bruceConfig.colorInverted = 0;
     tft.invertDisplay(0);
@@ -173,25 +169,6 @@ void _post_setup_gpio() {
 #endif
 
     bruceConfigPins.gpsBaudrate = 9600;
-
-    bool pinsChanged = false;
-    if (bruceConfigPins.rfTx != 22) {
-        bruceConfigPins.rfTx = 22;
-        pinsChanged = true;
-    }
-    if (bruceConfigPins.rfRx != 27) {
-        bruceConfigPins.rfRx = 27;
-        pinsChanged = true;
-    }
-    if (bruceConfigPins.irTx != 22) {
-        bruceConfigPins.irTx = 22;
-        pinsChanged = true;
-    }
-    if (bruceConfigPins.irRx != 27) {
-        bruceConfigPins.irRx = 27;
-        pinsChanged = true;
-    }
-    if (pinsChanged) bruceConfigPins.saveFile();
 }
 
 /*********************************************************************
@@ -199,20 +176,59 @@ void _post_setup_gpio() {
 ** location: settings.cpp
 ** set brightness value
 **********************************************************************/
-void _setBrightness(uint8_t brightval) { hal_bright_set(TFT_BL, brightval); }
+void _setBrightness(uint8_t brightval) {
+#if defined(TFT_BL) && (TFT_BL >= 0)
+    hal_bright_set(TFT_BL, brightval);
+#endif
+}
 
 /*********************************************************************
 ** Function: InputHandler
 ** Handles the variables PrevPress, NextPress, SelPress, AnyKeyPress and EscPress
 **********************************************************************/
 void InputHandler(void) {
-    static long d_tmp = 0;
-    if (millis() - d_tmp > 200 || LongPress) {
-        BruceTouchPoint t;
-        if (hal_touch_read(touchCfg(), t)) {
-            d_tmp = millis();
-            hal_touch_apply(t);
+    static uint8_t lastState = 0;
+    static unsigned long lastStepMs = 0;
+    static unsigned long selDownMs = 0;
+    static bool selHandled = false;
+
+    uint8_t a = digitalRead(ENCODER_INA) ? 1 : 0;
+    uint8_t b = digitalRead(ENCODER_INB) ? 1 : 0;
+    uint8_t state = (a << 1) | b;
+
+    if (state != lastState) {
+        unsigned long now = millis();
+        if (now - lastStepMs > 4) {
+            // Quadrature step detection (swap Prev/Next if direction feels reversed)
+            if ((lastState == 0b00 && state == 0b01) || (lastState == 0b11 && state == 0b10)) {
+                PrevPress = true;
+                AnyKeyPress = true;
+                lastStepMs = now;
+            } else if ((lastState == 0b00 && state == 0b10) || (lastState == 0b11 && state == 0b01)) {
+                NextPress = true;
+                AnyKeyPress = true;
+                lastStepMs = now;
+            }
         }
+        lastState = state;
+    }
+
+    bool selPressed = (digitalRead(SEL_BTN) == LOW);
+    unsigned long now = millis();
+    if (selPressed) {
+        if (selDownMs == 0) selDownMs = now;
+        if (!selHandled && (now - selDownMs > 35)) {
+            SelPress = true;
+            AnyKeyPress = true;
+            selHandled = true;
+        }
+        if (now - selDownMs > 700) {
+            LongPress = true;
+        }
+    } else {
+        selDownMs = 0;
+        selHandled = false;
+        LongPress = false;
     }
 }
 
