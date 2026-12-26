@@ -131,7 +131,7 @@ void _setup_gpio() {
 #endif
 #endif
 
-    bruceConfig.colorInverted = 0;
+    bruceConfig.colorInverted = 1;
 }
 
 /***************************************************************************************
@@ -161,11 +161,11 @@ void _post_setup_gpio() {
 #endif
 
 #ifdef TFT_INVERSION_ON
-    bruceConfig.colorInverted = 0;
-    tft.invertDisplay(0);
-#else
     bruceConfig.colorInverted = 1;
     tft.invertDisplay(1);
+#else
+    bruceConfig.colorInverted = 0;
+    tft.invertDisplay(0);
 #endif
 
     bruceConfigPins.gpsBaudrate = 9600;
