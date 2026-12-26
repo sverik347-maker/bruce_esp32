@@ -188,47 +188,78 @@ void _setBrightness(uint8_t brightval) {
 **********************************************************************/
 void InputHandler(void) {
     static uint8_t lastState = 0;
+    static int8_t detentAccum = 0;
     static unsigned long lastStepMs = 0;
-    static unsigned long selDownMs = 0;
-    static bool selHandled = false;
 
+    static bool selPrevDown = false;
+    static unsigned long selDownMs = 0;
+    static unsigned long lastClickMs = 0;
+    static uint8_t clickCount = 0;
+    static bool longSent = false;
+
+    unsigned long now = millis();
+
+    // 1. Энкодер: делитель шага + антидребезг (1 щелчок ~ 1 пункт меню)
     uint8_t a = digitalRead(ENCODER_INA) ? 1 : 0;
     uint8_t b = digitalRead(ENCODER_INB) ? 1 : 0;
     uint8_t state = (a << 1) | b;
 
     if (state != lastState) {
-        unsigned long now = millis();
-        if (now - lastStepMs > 4) {
-            // Quadrature step detection (swap Prev/Next if direction feels reversed)
-            if ((lastState == 0b00 && state == 0b01) || (lastState == 0b11 && state == 0b10)) {
-                PrevPress = true;
-                AnyKeyPress = true;
-                lastStepMs = now;
-            } else if ((lastState == 0b00 && state == 0b10) || (lastState == 0b11 && state == 0b01)) {
+        if ((lastState == 0b00 && state == 0b01) || (lastState == 0b11 && state == 0b10)) {
+            detentAccum--;
+        } else if ((lastState == 0b00 && state == 0b10) || (lastState == 0b11 && state == 0b01)) {
+            detentAccum++;
+        }
+        lastState = state;
+
+        const int8_t DETENT_THRESHOLD = 3;
+        if (now - lastStepMs > 120) {
+            if (detentAccum >= DETENT_THRESHOLD) {
                 NextPress = true;
                 AnyKeyPress = true;
+                detentAccum = 0;
+                lastStepMs = now;
+            } else if (detentAccum <= -DETENT_THRESHOLD) {
+                PrevPress = true;
+                AnyKeyPress = true;
+                detentAccum = 0;
                 lastStepMs = now;
             }
         }
-        lastState = state;
     }
 
-    bool selPressed = (digitalRead(SEL_BTN) == LOW);
-    unsigned long now = millis();
-    if (selPressed) {
-        if (selDownMs == 0) selDownMs = now;
-        if (!selHandled && (now - selDownMs > 35)) {
+    // 2. Кнопка энкодера: 1 клик = Sel, 2 клика = Esc (назад), удержание = LongPress
+    bool selDown = (digitalRead(SEL_BTN) == LOW);
+    if (selDown && !selPrevDown) {
+        selDownMs = now;
+        longSent = false;
+    } else if (selDown && !longSent && (now - selDownMs >= 700)) {
+        LongPress = true;
+        AnyKeyPress = true;
+        longSent = true;
+    } else if (!selDown && selPrevDown) {
+        unsigned long pressDur = now - selDownMs;
+        if (!longSent && pressDur >= 35) {
+            if (now - lastClickMs <= 350) {
+                clickCount++;
+            } else {
+                clickCount = 1;
+            }
+            lastClickMs = now;
+        }
+        LongPress = false;
+    }
+    selPrevDown = selDown;
+
+    if (clickCount > 0 && (now - lastClickMs > 350)) {
+        if (clickCount >= 2) {
+            EscPress = true;
+            AnyKeyPress = true;
+        } else {
             SelPress = true;
             AnyKeyPress = true;
-            selHandled = true;
         }
-        if (now - selDownMs > 700) {
-            LongPress = true;
-        }
-    } else {
-        selDownMs = 0;
-        selHandled = false;
-        LongPress = false;
+        clickCount = 0;
     }
 }
 
