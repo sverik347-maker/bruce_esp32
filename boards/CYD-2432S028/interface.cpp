@@ -77,19 +77,19 @@ void _setup_gpio() {
     pinMode(ENCODER_INB, INPUT_PULLUP);
     pinMode(SEL_BTN, INPUT_PULLUP);
 
-    // Move outer/radio/I2C buses off GPIO 27 (used by encoder) and GPIO 19 (SEL_BTN)
+    // Keep SPI display pins (18, 23) intact; detach GPIO 22 from I2C/radio buses
     bruceConfigPins.outer_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC};
     bruceConfigPins.PN532_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC};
-    bruceConfigPins.i2c_bus = {GPIO_NUM_NC, (gpio_num_t)22}; // sda, scl
+    bruceConfigPins.i2c_bus = {GPIO_NUM_NC, GPIO_NUM_NC}; // sda, scl
 
 #if defined(SYS_I2C_SDA) && defined(SYS_I2C_SCL)
     bruceConfigPins.sys_i2c = {(gpio_num_t)SYS_I2C_SDA, (gpio_num_t)SYS_I2C_SCL};
 #endif
 
-    bruceConfigPins.badusb_bus = {(gpio_num_t)22, GPIO_NUM_NC};
+    bruceConfigPins.badusb_bus = {GPIO_NUM_NC, GPIO_NUM_NC};
     bruceConfigPins.irTx = 22;
     bruceConfigPins.irRx = 35; // input-only, no pull-up
-    bruceConfigPins.rfTx = 22;
+    bruceConfigPins.rfTx = GPIO_NUM_NC;
     bruceConfigPins.rfRx = 35;
 
     // Disable SD CS conflict with TFT_CS=5 until wired on a separate pin
@@ -99,19 +99,19 @@ void _setup_gpio() {
     bruceConfigPins.rotation = 1;
     bruceConfigPins.uart_bus = {(gpio_num_t)3, (gpio_num_t)1};
     bruceConfigPins.gps_bus = {(gpio_num_t)3, (gpio_num_t)1};
-    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
-    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22};
+    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC};
+    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC};
 #if !defined(LITE_VERSION)
-    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
+    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC};
 #endif
 #else
     bruceConfigPins.rotation = 3;
     bruceConfigPins.uart_bus = {(gpio_num_t)1, (gpio_num_t)3};
     bruceConfigPins.gps_bus = {(gpio_num_t)1, (gpio_num_t)3};
-    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
-    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22};
+    bruceConfigPins.CC1101_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC};
+    bruceConfigPins.NRF24_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC};
 #if !defined(LITE_VERSION)
-    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, (gpio_num_t)22, GPIO_NUM_NC};
+    bruceConfigPins.W5500_bus = {(gpio_num_t)18, GPIO_NUM_NC, (gpio_num_t)23, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC};
 #endif
 #endif
 
