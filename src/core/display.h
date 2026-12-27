@@ -70,10 +70,15 @@ public:
     static void GIFDraw(GIFDRAW *pDraw);
 
 private:
+    struct GifPosition {
+        int x = 0;
+        int y = 0;
+    };
+
     static FS *GifFs;
     static File gifFile;
     static AnimatedGIF *gif;
-    static GIF_PUBLISH_POS gifPosition;
+    static GifPosition gifPosition;
 
     static void *openFile(const char *fname, int32_t *pSize);
     static void closeFile(void *pHandle);
@@ -230,7 +235,7 @@ PROGMEM const unsigned char bruce_small_bits[] = {
 #define bits_width 237
 #define bits_height 133
 PROGMEM const unsigned char bits[] = {
-    // ... оставь свой массив bits[] без изменений ...
+    // Вставь сюда свой полный массив bits[] из исходного display.h (в присланном файле он был обрезан)
 };
 #endif
 
