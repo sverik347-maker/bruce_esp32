@@ -37,57 +37,6 @@ struct Opt_Coord {
 };
 void displayScrollingText(const String &text, Opt_Coord &coord, bool highlight = false);
 
-#if !defined(LITE_VERSION)
-
-#include <AnimatedGIF.h>
-
-struct GifPosition {
-    int x;
-    int y;
-
-    GifPosition(int xCoord, int yCoord) : x(xCoord), y(yCoord) {}
-};
-
-class Gif {
-public:
-    Gif();
-
-    ~Gif();
-
-    bool openGIF(FS *fs, const char *filename);
-
-    int playFrame(int x = 0, int y = 0, bool bSync = true);
-
-    int getInfo(GIFINFO *pInfo) { return gif->getInfo(pInfo); }
-
-    void reset() { return gif->reset(); }
-
-    void close() { return gif->close(); }
-
-    int getCanvasWidth() { return gif->getCanvasWidth(); }
-
-    int getCanvasHeight() { return gif->getCanvasHeight(); }
-
-    int getLastError();
-
-    AnimatedGIF *gif;
-
-private:
-    static FS *GifFs;
-
-    GifPosition gifPosition;
-
-    static void *openFile(const char *fname, int32_t *pSize);
-
-    static void closeFile(void *pHandle);
-
-    static int32_t readFile(GIFFILE *pFile, uint8_t *pBuf, int32_t iLen);
-
-    static int32_t seekFile(GIFFILE *pFile, int32_t iPosition);
-
-    static void GIFDraw(GIFDRAW *pDraw);
-};
-#endif
 /*
  * @name drawImg
  * @param fs: File system
@@ -95,7 +44,7 @@ private:
  * @param x: If center=false, x is the X coordinate to start drawing, if center=true, x is the x offset
  * @param y: If center=false, y is the Y coordinate to start drawing, if center=true, y is the y offset
  * @param center: draw the image at the center of the screen
- * @param playDurationMs: time that the GIF will be played
+ * @param playDurationMs: kept for API compatibility (GIF support removed)
  */
 bool drawImg(
     FS &fs, const String &filename, int x = 0, int y = 0, bool center = false, int playDurationMs = 0,
@@ -104,12 +53,6 @@ bool drawImg(
 bool drawPNG(FS &fs, const String &filename, int x, int y, bool center);
 bool preparePngBin(FS &fs, const String &filename);
 bool drawBmp(FS &fs, const String &filename, int x = 0, int y = 0, bool center = false);
-#if !defined(LITE_VERSION)
-bool showGif(
-    FS *fs, const char *filename, int x = 0, int y = 0, bool center = false, int playDurationMs = 0,
-    bool clearButtonStatus = true
-);
-#endif
 bool showJpeg(FS &fs, const String &filename, int x = 0, int y = 0, bool center = false);
 bool showJpeg(const uint8_t *data_array, size_t data_size, int x, int y, bool center = false);
 
@@ -131,9 +74,6 @@ void setTftDisplay(
     int x = 0, int y = 0, uint16_t fc = tft.getTextColor(), int size = tft.getTextSize(),
     uint16_t bg = tft.getTextBgColor()
 );
-
-void turnOffDisplay();
-bool wakeUpScreen();
 
 void displayRedStripe(const String &text, uint16_t fgcolor = TFT_WHITE, uint16_t bgcolor = TFT_RED);
 
@@ -492,9 +432,7 @@ PROGMEM const unsigned char bits[] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 0xFF,
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F,
 };
 
 #endif
