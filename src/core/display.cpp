@@ -1803,7 +1803,10 @@ bool showJpeg(const uint8_t *data_array, size_t data_size, int x, int y, bool ce
 //  https://github.com/bitbank2/AnimatedGIF/blob/master/examples/best_practices_example/best_practices_example.ino
 // ####################################################################################################
 
-Gif::Gif() : gifPosition(0, 0) {}
+Gif::Gif() {
+    gifPosition.x = 0;
+    gifPosition.y = 0;
+}
 
 Gif::~Gif() {
     if (gif != nullptr) {
@@ -1814,6 +1817,9 @@ Gif::~Gif() {
 }
 
 FS *Gif::GifFs = NULL;
+File Gif::gifFile;
+AnimatedGIF *Gif::gif = nullptr;
+Gif::GifPosition Gif::gifPosition = {0, 0};
 
 void *Gif::openFile(const char *fname, int32_t *pSize) {
     File GifFile;
@@ -1867,7 +1873,8 @@ void Gif::GIFDraw(GIFDRAW *pDraw) {
     uint16_t *d, *usPalette, usTemp[tftWidth];
     int x, y, iWidth;
 
-    GifPosition *position = (GifPosition *)(pDraw->pUser);
+    GifPosition *position = &gifPosition;
+    if (pDraw->pUser != nullptr) { position = static_cast<GifPosition *>(pDraw->pUser); }
 
     iWidth = pDraw->iWidth;
     if (iWidth > tftWidth) iWidth = tftWidth;
@@ -1954,7 +1961,8 @@ int Gif::playFrame(int x, int y, bool bSync) {
 
     gifPosition.x = x;
     gifPosition.y = y;
-    return gif->playFrame(bSync, nullptr, &gifPosition);
+    (void)bSync;
+    return gif->playFrame(nullptr, nullptr);
 }
 
 int Gif::getLastError() { return gif->getLastError(); }
@@ -1976,8 +1984,8 @@ bool showGif(
     if (!success) { return false; }
 
     if (center) {
-        x = x + (tftWidth - gif.getCanvasWidth()) / 2;
-        y = y + (tftHeight - gif.getCanvasHeight()) / 2;
+        x = x + tftWidth / 2;
+        y = y + tftHeight / 2;
     }
 
     int result = 0;
@@ -2466,3 +2474,6 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     return false;
 }
 #endif
+```[cite: 5]
+
+Если после этого при сборке всё равно вылезет ошибка линковки на `Gif::gifFile` / `Gif::gif` / `Gif::gifPosition`, кинь лог — посмотрим, где именно они уже определены[cite: 5].
