@@ -29,8 +29,12 @@ StartupApp::StartupApp() {
     _startupApps["Brucegotchi"] = []() { brucegotchi_start(); };
     _startupApps["Sniffer"] = []() { sniffer_setup(); };
     _startupApps["GPS Tracker"] = []() { GPSTracker(); };
+#ifndef NO_PN532_BLE
     _startupApps["PN532 BLE"] = []() { Pn532ble(); };
+#endif
+#ifndef NO_PN532_KILLER
     _startupApps["PN532 UART"] = []() { PN532KillerTools(); };
+#endif
 #endif
     _startupApps["Clock"] = []() { runClockLoop(); };
     _startupApps["Custom SubGHz"] = []() { sendCustomRF(); };
