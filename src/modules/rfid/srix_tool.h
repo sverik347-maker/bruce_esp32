@@ -27,9 +27,11 @@
 #endif
 
 #include "core/bus_HAL.h"
-#include "pn532_srix.h"
 #include <Arduino.h>
 #include <FS.h>
+
+#if !defined(NO_PN532)
+#include "pn532_srix.h"
 
 class SRIXTool {
 public:
@@ -109,5 +111,18 @@ private:
 };
 
 void PN532_SRIX();
+#else
+class SRIXTool {
+public:
+    SRIXTool() {}
+    explicit SRIXTool(bool) {}
+    ~SRIXTool() = default;
+    void setup() {}
+    void loop() {}
+};
+
+inline void PN532_SRIX() {}
+#endif
 
 #endif
+```[cite: 6]

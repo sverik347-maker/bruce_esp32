@@ -9,6 +9,7 @@
 
 class Adafruit_PN532;
 
+#if !defined(NO_PN532)
 class EMVReader {
     PN532 *_rfid = nullptr;
     Adafruit_PN532 *nfc = nullptr;
@@ -30,5 +31,14 @@ public:
     ~EMVReader();
     void setup();
 };
+#else
+class EMVReader {
+public:
+    EMVReader() {}
+    ~EMVReader() = default;
+    void setup() {}
+};
+#endif
 
 #endif
+```[cite: 6]

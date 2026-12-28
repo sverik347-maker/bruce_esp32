@@ -6,6 +6,7 @@
  * @date 2026-01-01
  */
 #include "srix_tool.h"
+#if !defined(NO_PN532)
 #include "core/bus_HAL.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -1277,3 +1278,4 @@ int SRIXTool::write_single_block_headless(uint8_t block_num, const uint8_t *bloc
 
 // Entry point
 void PN532_SRIX() { SRIXTool srix_tool; }
+#endif

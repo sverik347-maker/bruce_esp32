@@ -2,24 +2,39 @@
 #include "core/display.h"
 #include "core/settings.h"
 #include "core/utils.h"
+#if !defined(LITE_VERSION) && !defined(NO_PN532_KILLER)
 #include "modules/rfid/PN532KillerTools.h"
+#endif
+#if !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
 #include "modules/rfid/amiibo.h"
+#endif
+#if !defined(NO_CHAMELEON_ULTRA)
 #include "modules/rfid/chameleon.h"
+#endif
+#if !defined(LITE_VERSION) && !defined(NO_PN532_BLE)
 #include "modules/rfid/pn532ble.h"
+#endif
+#if !defined(LITE_VERSION) && !defined(NO_RFID125)
 #include "modules/rfid/rfid125.h"
+#endif
 #include "modules/rfid/srix_tool.h" //added for srix Tool
 #include "modules/rfid/tag_o_matic.h"
 
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_PN532)
 #include "modules/rfid/emv_reader.hpp"
 #endif
+
 void RFIDMenu::optionsMenu() {
     options = {
 #if !defined(REMOVE_RFID_HW_INTERFACE)  // Remove Hardware interface menu due to lack of external GPIO
         {"Read tag",    [=]() { TagOMatic(); }                     },
 #ifndef LITE_VERSION
+#if !defined(NO_PN532)
         {"Read EMV",    [=]() { EMVReader(); }                     },
+#endif
+#if !defined(NO_RFID125)
         {"Read 125kHz", [=]() { RFID125(); }                       },
+#endif
 #endif
         {"Scan tags",   [=]() { TagOMatic(TagOMatic::SCAN_MODE); } },
         {"Load file",   [=]() { TagOMatic(TagOMatic::LOAD_MODE); } },
@@ -40,13 +55,17 @@ void RFIDMenu::optionsMenu() {
     }
     options.push_back({"Write NDEF", [=]() { TagOMatic(TagOMatic::WRITE_NDEF_MODE); }});
 #endif
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
     options.push_back({"Amiibolink", [=]() { Amiibo(); }});
 #endif
+#if !defined(NO_CHAMELEON_ULTRA)
     options.push_back({"Chameleon", [=]() { Chameleon(); }});
+#endif
 #ifndef LITE_VERSION
+#if !defined(NO_PN532_BLE)
     options.push_back({"PN532 BLE", [=]() { Pn532ble(); }});
-#if !defined(REMOVE_RFID_HW_INTERFACE) // Remove Hardware interface menu due to lack of external GPIO
+#endif
+#if !defined(REMOVE_RFID_HW_INTERFACE) && !defined(NO_PN532_KILLER) // Remove Hardware interface menu due to lack of external GPIO
     options.push_back({"PN532 UART", [=]() { PN532KillerTools(); }});
 #endif
 #endif

@@ -1,4 +1,4 @@
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_PN532)
 #include "emv_reader.hpp"
 #include "core/display.h"
 #include "core/scrollableTextArea.h"
@@ -239,3 +239,6 @@ void EMVReader::saveCard(const emv::Card &card) {
     displaySuccess("EMV data saved");
 }
 #endif
+```[cite: 6]
+
+Проверка: после сохранения перезапусти сборку `CYD-2432S028` — `emv_reader.cpp.o` должен собраться без ошибок на `nfc` / `_rfid` / `PN532`.
