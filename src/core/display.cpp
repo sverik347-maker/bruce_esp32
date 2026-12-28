@@ -1961,8 +1961,7 @@ int Gif::playFrame(int x, int y, bool bSync) {
 
     gifPosition.x = x;
     gifPosition.y = y;
-    (void)bSync;
-    return gif->playFrame(nullptr, nullptr);
+    return gif->playFrame(bSync, nullptr);
 }
 
 int Gif::getLastError() { return gif->getLastError(); }
@@ -2474,6 +2473,4 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     return false;
 }
 #endif
-```[cite: 5]
-
-Если после этого при сборке всё равно вылезет ошибка линковки на `Gif::gifFile` / `Gif::gif` / `Gif::gifPosition`, кинь лог — посмотрим, где именно они уже определены[cite: 5].
+```[cite: 3]
