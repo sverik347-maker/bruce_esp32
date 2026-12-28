@@ -45,8 +45,6 @@ void GpsMenu::configMenu() {
     loopOptions(options, MENU_TYPE_SUBMENU, "GPS Config");
 }
 
-#endif
-
 void GpsMenu::drawIcon(float scale) {
     clearIconArea();
     int radius = scale * 18;
@@ -69,3 +67,5 @@ void GpsMenu::drawIcon(float scale) {
 
     tft.drawEllipse(iconCenterX, iconCenterY + 1.5 * radius, 1.5 * radius, radius / 2, bruceConfig.priColor);
 }
+
+#endif // !NO_GPS
