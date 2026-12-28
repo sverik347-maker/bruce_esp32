@@ -1,4 +1,4 @@
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_PN532_KILLER)
 #include "PN532KillerTools.h"
 #include "PN532Killer.h"
 #include "apdu.h"
