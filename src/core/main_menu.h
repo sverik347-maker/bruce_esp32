@@ -10,7 +10,9 @@
 #include "menu_items/EthernetMenu.h"
 #include "menu_items/FMMenu.h"
 #include "menu_items/FileMenu.h"
+#if !defined(NO_GPS)
 #include "menu_items/GpsMenu.h"
+#endif
 #include "menu_items/IRMenu.h"
 #include "menu_items/LoRaMenu.h"
 #include "menu_items/NRF24.h"
@@ -28,7 +30,9 @@ public:
     ConnectMenu connectMenu;
     ConfigMenu configMenu;
     FMMenu fmMenu;
+#if !defined(NO_GPS)
     GpsMenu gpsMenu;
+#endif
     IRMenu irMenu;
     NRF24Menu nrf24Menu;
     OthersMenu othersMenu;
