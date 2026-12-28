@@ -1,6 +1,11 @@
 #ifndef __PN532BLE_H__
 #define __PN532BLE_H__
-#ifndef LITE_VERSION
+
+#if !defined(NO_PN532_BLE)
+#define NO_PN532_BLE
+#endif
+
+#if !defined(LITE_VERSION) && !defined(NO_PN532_BLE)
 #include "core/scrollableTextArea.h"
 #include "pn532_ble.h"
 #include <set>
@@ -92,5 +97,8 @@ private:
                                                0x13, 0x14, 0x15, 0x16, 0x42, 0x00, 0x18, 0x00};
 };
 
+#endif // !defined(LITE_VERSION) && !defined(NO_PN532_BLE)
 #endif
-#endif
+```[cite: 8]
+
+В `[env_4mb]` в `platformio.ini` добавь `-DNO_PN532_BLE` рядом с остальными `NO_*` флагами[cite: 2].
