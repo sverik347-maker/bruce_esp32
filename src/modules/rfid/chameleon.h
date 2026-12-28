@@ -9,10 +9,6 @@
 #ifndef __CHAMELEON_H__
 #define __CHAMELEON_H__
 
-#if !defined(NO_CHAMELEON_ULTRA)
-#define NO_CHAMELEON_ULTRA
-#endif
-
 #if !defined(LITE_VERSION) && !defined(NO_CHAMELEON_ULTRA)
 #include <chameleonUltra.h>
 #include <set>
