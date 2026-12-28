@@ -1,4 +1,4 @@
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_PN532_BLE)
 #include "pn532ble.h"
 #include "apdu.h"
 #include "core/display.h"
