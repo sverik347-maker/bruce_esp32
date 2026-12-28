@@ -9,6 +9,7 @@
 #include "menu_items/ConnectMenu.h"
 #include "menu_items/EthernetMenu.h"
 #include "menu_items/FMMenu.h"
+#include "menu_items/FileMenu.h"
 #if !defined(LITE_VERSION) && !defined(NO_LORA)
 #include "menu_items/LoRaMenu.h"
 #endif
