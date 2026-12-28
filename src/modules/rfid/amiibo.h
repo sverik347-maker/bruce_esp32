@@ -8,7 +8,8 @@
 
 #ifndef __AMIIBO_H__
 #define __AMIIBO_H__
-#ifndef LITE_VERSION
+
+#if !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
 #include <amiibolink.h>
 
 class Amiibo {
@@ -56,5 +57,5 @@ private:
     void delayWithReturn(uint32_t ms);
 };
 
-#endif
+#endif // !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
 #endif
