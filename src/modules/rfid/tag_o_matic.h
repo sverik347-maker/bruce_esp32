@@ -11,6 +11,11 @@
 
 #include "RFIDInterface.h"
 #include <set>
+#include <vector>
+
+#if defined(NO_PN532)
+class RFIDInterface;
+#endif
 
 class TagOMatic {
 public:
@@ -57,7 +62,7 @@ public:
 #endif
 
 private:
-    RFIDInterface *_rfid;
+    RFIDInterface *_rfid = nullptr;
     RFID_State _initial_state;
     bool _read_uid = false;
     bool _ndef_created = false;
@@ -117,3 +122,4 @@ private:
 };
 
 #endif
+```[cite: 7]

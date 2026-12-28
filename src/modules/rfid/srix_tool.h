@@ -124,5 +124,4 @@ public:
 inline void PN532_SRIX() {}
 #endif
 
-#endif
-```[cite: 6]
+#endif[cite: 6]
