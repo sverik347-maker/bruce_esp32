@@ -193,9 +193,6 @@ std::vector<String> wrapText(const String &text, int maxCharsPerLine) {
 ** Description:   Display Red Stripe with information (supports multi-line text wrapping)
 ***************************************************************************************/
 void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
-    // detect if not running in interactive mode -> show nothing onscreen and return immediately
-    // if (server || isSleeping || isScreenOff) return; // webui is running
-
     int size;
     if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
 
@@ -203,20 +200,16 @@ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
     int maxCharsFM = (tftWidth - 2 * BORDER_PAD_X) / (LW * FM);
     int maxCharsFP = (tftWidth - 2 * BORDER_PAD_X) / (LW * FP);
 
-    // Determine if we need to wrap the text
     std::vector<String> wrappedLines;
 
     if (text.length() * LW * FM < (tftWidth - 2 * FM * LW)) {
-        // Text fits with FM font
         size = FM;
         wrappedLines = wrapText(text, maxCharsFM);
     } else {
-        // Text needs FP font or larger
         size = FP;
         wrappedLines = wrapText(text, maxCharsFP);
     }
 
-    // Line pitch must fit the actual glyph height at this size, or wrapped lines overlap.
     int lineHeight = LH * size + 2;
     int boxHeight = wrappedLines.size() * lineHeight + 8;
 
@@ -227,7 +220,6 @@ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
     tft.setTextColor(fgcolor, bgcolor);
     tft.setTextSize(size);
 
-    // Draw each line centered
     int startY = tftHeight / 2 - (wrappedLines.size() * lineHeight) / 2;
     for (size_t i = 0; i < wrappedLines.size(); i++) {
         tft.drawCentreString(wrappedLines[i], tftWidth / 2, startY + i * lineHeight);
@@ -251,14 +243,12 @@ int8_t displayMessage(
     const char *message, const char *leftButton, const char *centerButton, const char *rightButton,
     uint16_t color
 ) {
-
     uint8_t oldTextDatum = tft.getTextDatum();
 
     tft.setTextColor(color);
     tft.setTextSize(FM);
     tft.setTextDatum(TC_DATUM);
 
-    // Handle newline characters in message
     String msg = String(message);
     int y = tftHeight / 2 - 20;
     int start = 0;
@@ -278,21 +268,20 @@ int8_t displayMessage(
     int16_t buttonWidth = tftWidth / 3 - BORDER_PAD_X;
 
     int8_t totalButtons = (leftButton ? 1 : 0) + (centerButton ? 1 : 0) + (rightButton ? 1 : 0);
-    int8_t selected = 0; // Start at first available button
+    int8_t selected = 0;
     bool redraw = true;
 
     while (true) {
         if (check(PrevPress) || check(EscPress)) {
-            selected = (selected - 1 + totalButtons) % totalButtons; // Cycle backward
+            selected = (selected - 1 + totalButtons) % totalButtons;
             redraw = true;
         }
         if (check(NextPress)) {
-            selected = (selected + 1) % totalButtons; // Cycle forward
+            selected = (selected + 1) % totalButtons;
             redraw = true;
         }
         if (check(SelPress)) { break; }
 
-        // Draw buttons with selection highlighting
         int8_t index = 0;
 
         if (redraw) {
@@ -476,7 +465,6 @@ void padprintln(const String &s, int16_t padx) {
     size_t start = 0;
     int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
 
-    // automatically split into multiple lines
     while (!(buff = s.substring(start, start + _maxCharsInLine)).isEmpty()) {
         tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
         tft.println(buff);
@@ -494,7 +482,6 @@ void padprintln(const char str[], int16_t padx) {
     size_t start = 0;
     int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
 
-    // automatically split into multiple lines
     while (!(buff = String(str).substring(start, start + _maxCharsInLine)).isEmpty()) {
         tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
         tft.println(buff);
@@ -612,8 +599,7 @@ int loopOptions(
     }
     if (index >= options.size()) index = 0;
     bool firstRender = true;
-    unsigned long menuOpenTs =
-        0; // timestamp when this menu was first rendered (per-invocation, not shared across nested menus)
+    unsigned long menuOpenTs = 0;
 #if defined(HAS_TOUCH)
     bool showEscButton = useTapToSelect && menuType == MENU_TYPE_REGULAR;
     const int escW = 5 * LW * FM + 4;
@@ -623,7 +609,6 @@ int loopOptions(
 #endif
     if (!compact) drawMainBorder();
     while (1) {
-        // Check for shutdown before drawing menu to avoid drawing a black bar on the screen
         if (exit) break;
         if (menuType == MENU_TYPE_MAIN) {
             checkReboot();
@@ -633,14 +618,13 @@ int loopOptions(
             }
             if (millis() - _clock_bat_timer > 30000) {
                 _clock_bat_timer = millis();
-                drawStatusBar(); // update clock and battery status each 30s
+                drawStatusBar();
             }
         }
 
         if (redraw) {
-            menuOptionType = menuType; // updates menutype to the remote controller
+            menuOptionType = menuType;
             menuOptionLabel = subText;
-            // update the hovered
             for (auto &opt : options) opt.hovered = false;
             options[index].hovered = true;
 
@@ -668,14 +652,11 @@ int loopOptions(
         }
 
 #if defined(HAS_TOUCH)
-        // Tap the "[ x ]" close button to fire EscPress, same as the top-left zone used to.
         if (showEscButton && touchPoint.pressed && touchPoint.x >= escX && touchPoint.x < escX + escW &&
             touchPoint.y >= escY && touchPoint.y < escY + escH) {
             EscPress = true;
             touchPoint.pressed = false;
         }
-        // Grid page-up/page-down tap zone (right edge strip) — needed because tap-to-select can
-        // only ever reach cells that are actually on screen, unlike Prev/Next which auto-scroll.
         if (useTapToSelect && touchPoint.pressed && menuType == MENU_TYPE_MAIN && mainMenuGridColumns > 1 &&
             gridPageTapHandler) {
             int newIndex;
@@ -701,8 +682,6 @@ int loopOptions(
                 touchPoint.pressed = false;
             }
         }
-        // Tap-to-select: a tap on a different item just selects it (redraw); a second tap on the
-        // item that's already selected fires SelPress to execute it, same as the physical button.
         if (useTapToSelect && touchPoint.pressed) {
             for (size_t i = 0; i < options.size(); i++) {
                 if (options[i].enabled && options[i].contain(touchPoint.x, touchPoint.y)) {
@@ -718,7 +697,6 @@ int loopOptions(
         }
 #endif
 
-        // handleSerialCommands(); // always use serial task for it
 #ifdef HAS_KEYBOARD
         if (menuType == MENU_TYPE_MAIN && checkShortcutPress()) break;
 
@@ -727,7 +705,6 @@ int loopOptions(
             if (pressed_letter > 0) {
                 char pl = tolower(pressed_letter);
                 int size = static_cast<int>(options.size());
-                // start right after the current item so repeated presses cycle through duplicates
                 int start = (tolower(options[index].label.c_str()[0]) == pl) ? index + 1 : 0;
                 for (int i = 0; i < size; i++) {
                     int idx = (start + i) % size;
@@ -782,7 +759,7 @@ int loopOptions(
                 else if (row >= rows) row = 0;
 
                 int idx = row * cols + col;
-                if (idx >= size) idx = size - 1; // the last row can be shorter than the others
+                if (idx >= size) idx = size - 1;
                 if (options[idx].enabled) index = idx;
 
                 devModeCounter = 0;
@@ -830,7 +807,7 @@ int loopOptions(
                 redraw = true;
 #else
                 long _tmp = millis();
-#ifndef HAS_ENCODER // T-Embed doesn't need it
+#ifndef HAS_ENCODER
                 LongPress = true;
                 while (PrevPress && menuType != MENU_TYPE_MAIN) {
                     if (millis() - _tmp > 200)
@@ -851,7 +828,7 @@ int loopOptions(
                 );
                 LongPress = false;
 #endif
-                if (millis() - _tmp > 700) { // longpress detected to exit
+                if (millis() - _tmp > 700) {
                     index = -1;
                     break;
                 } else {
@@ -862,7 +839,6 @@ int loopOptions(
                 }
 #endif
             }
-            /* DW Btn to next item */
             if (check(NextPress) || check(DownPress)) {
                 int nextEnabled = findNextEnabled(index, +1);
                 if (nextEnabled >= 0) {
@@ -874,18 +850,13 @@ int loopOptions(
             vTaskDelay(10 / portTICK_PERIOD_MS);
         }
 
-        /* Select and run function
-        forceMenuOption is set by a SerialCommand to force a selection within the menu
-        */
-        // Prevent immediate selection if the SEL button was already being held when the menu opened.
-        // Allow a short grace period for the user to release the button first.
-        static const unsigned long MENU_SELECT_IGNORE_MS = 600; // ms to ignore SEL after menu opens
+        static const unsigned long MENU_SELECT_IGNORE_MS = 600;
 
         if (forceMenuOption >= 0 || (millis() - menuOpenTs > MENU_SELECT_IGNORE_MS && check(SelPress))) {
             uint16_t chosen = index;
             if (forceMenuOption >= 0) {
                 chosen = forceMenuOption;
-                forceMenuOption = -1; // reset SerialCommand navigation option
+                forceMenuOption = -1;
                 Serial.print("Forcely ");
             }
             if (chosen >= options.size() || !options[chosen].enabled) continue;
@@ -893,21 +864,14 @@ int loopOptions(
             options[chosen].operation();
             break;
         }
-        // interpreter_start -> running the interpreter
-        // interpreter -> loopOptions helper inside the Javascript
         if (interpreter_state > 0 && !interpreter) { break; }
     }
 
-    RotaryNetSteps = 0; // reset rotary steps to avoid unexpected jumps in the next menu
+    RotaryNetSteps = 0;
     touchZoneOutsideFooterEnabled = prevTouchZoneOutsideFooterEnabled;
     return index;
 }
 
-/***************************************************************************************
-** Function name: progressHandler
-** Description:   Função para manipular o progresso da atualização
-** Dependencia: prog_handler =>>    0 - Flash, 1 - LittleFS
-***************************************************************************************/
 void progressHandler(int progress, size_t total, const String &message) {
     int barHeight = LH * FP + 5;
     int barY = tftHeight - barHeight - BORDER_PAD_Y;
@@ -928,10 +892,6 @@ void progressHandler(int progress, size_t total, const String &message) {
     tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
 }
 
-/***************************************************************************************
-** Function name: drawOptions
-** Description:   Função para desenhar e mostrar as opçoes de contexto
-***************************************************************************************/
 Opt_Coord drawOptions(
     int index, std::vector<Option> &options, uint16_t fgcolor, uint16_t selcolor, uint16_t bgcolor,
     bool firstRender, bool border, bool compact
@@ -942,10 +902,8 @@ Opt_Coord drawOptions(
     Opt_Coord coord;
 
     int rowHeightPx = FM * LH + 4;
-    int32_t margin = 10; // matches Launcher's tftHeight-20 (10px top+bottom) for both border states
+    int32_t margin = 10;
     int fitRows = (tftHeight - 2 * margin) / rowHeightPx;
-    // Compact context menus sit over their caller's screen; keep them small
-    // even when there are many actions. The existing paging handles the rest.
     if (compact && fitRows > 5) fitRows = 5;
     if (fitRows < 1) fitRows = 1;
 
@@ -1018,9 +976,6 @@ Opt_Coord drawOptions(
     int32_t boxTopY = border ? contentTopY - BORDER_OFFSET_FROM_SCREEN_EDGE : BORDER_OFFSET_FROM_SCREEN_EDGE;
     int32_t boxH = border ? rowHeightPx * totalRows + 10 : tftHeight - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE;
 
-    // Uncomment to update the statusBar (causes flickering)
-    // drawStatusBar();
-
     tft.drawPixel(0, 0, bruceConfig.bgColor);
     if (firstRender) {
         tft.fillRoundRect(boxX, boxTopY, boxW, boxH, 5, bgcolor);
@@ -1036,13 +991,11 @@ Opt_Coord drawOptions(
     int i = 0;
     int cont = 1;
 
-    // check if cycling from last item to first
     if (abs(index - last_index) >= menuSize) {
-        if (index > last_index) last_index = init; // from first to last
-        else last_index = menuSize - 1;            // from last to first
+        if (index > last_index) last_index = init;
+        else last_index = menuSize - 1;
     }
 
-    // Scrolled-out items keep a stale tap rect otherwise; clear before repopulating the visible ones.
     for (auto &opt : options) {
         opt.w = 0;
         opt.h = 0;
@@ -1072,7 +1025,6 @@ Opt_Coord drawOptions(
             options[i].y = cursorY;
             options[i].w = boxW;
             options[i].h = FM * LH + 4;
-            // Erase previously highlited element,
             if (i == last_index) {
                 tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, bruceConfig.bgColor);
             }
@@ -1081,7 +1033,7 @@ Opt_Coord drawOptions(
                 tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, highlightColor);
             }
 
-            if (options[i].selected) tft.setTextColor(selcolor, bgcolor); // if selected, change Text color
+            if (options[i].selected) tft.setTextColor(selcolor, bgcolor);
             else if (options[i].hasColor) tft.setTextColor(options[i].color, bgcolor);
             else tft.setTextColor(fgcolor, bgcolor);
             if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
@@ -1098,14 +1050,12 @@ Opt_Coord drawOptions(
             text += String(options[i].label) + "                                                      ";
             tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, tft.getCursorY() + 4);
 
-            // Draw text with appropriate colors for selection
             if (i == index) {
                 uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
                 tft.setTextColor(bgcolor, highlightColor);
             }
             tft.println(text.substring(0, (boxW - 10) / (LW * FM) - 1));
 
-            // Reset text color for next item
             tft.setTextColor(fgcolor, bgcolor);
 
             cont++;
@@ -1132,7 +1082,6 @@ Opt_Coord drawOptions(
         tft.fillRect(boxX + 2, cursorY, boxW - 4, rowHeightPx, bgcolor);
         tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, cursorY + rowHeightPx);
     }
-    // update history
     last_index = index;
 #if defined(HAS_TOUCH)
     int escW = 5 * LW * FM + 4;
@@ -1145,10 +1094,6 @@ Opt_Coord drawOptions(
     return coord;
 }
 
-/***************************************************************************************
-** Function name: drawSubmenu
-** Description:   Função para desenhar e mostrar as opçoes de contexto
-***************************************************************************************/
 void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
     drawStatusBar();
     int menuSize = options.size();
@@ -1171,7 +1116,6 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
     int rowPitch = FG * LH + rowGap;
     int rowClearH = FG * LH + rowGap;
 
-    // Keep the title row intact and center the selected option in the remaining content area.
     int contentTop = STATUS_BAR_HEIGHT + LH * FP + 4;
     int contentBottom = tftHeight - BORDER_OFFSET_FROM_SCREEN_EDGE - 1;
     int middle = contentTop + (contentBottom - contentTop) / 2;
@@ -1208,7 +1152,6 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
     }
 
-    // Selected item
     tft.setTextSize(selectedTextSize);
     tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
     tft.fillRect(
@@ -1259,8 +1202,6 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
 
 #if defined(HAS_TOUCH)
     tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-    // Top-right, matching the "[ x ]" loopOptions()/drawOptions() draw for regular lists, and matching
-    // where touchHeatMap() (utils.cpp) now maps the EscPress zone.
     int escW = 5 * LW * FM + 4;
     tft.drawString(
         "[ x ]", tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 2 - escW, BORDER_OFFSET_FROM_SCREEN_EDGE + 2, 1
@@ -1324,8 +1265,6 @@ void drawStatusBar() {
     if (showWG) iconCount++;
 
     if (iconCount > 0) {
-        // Icon glyphs are fixed-size bitmaps (not text), so they don't scale with FP/FM/FG;
-        // only their position within the status bar is kept relative.
         const int IW = 16;
         const int IH = 16;
         const int GAP = 6;
@@ -1381,8 +1320,6 @@ void drawMainBorder(bool clear) {
     setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
     tft.setTextDatum(0);
 
-    // if(wifiConnected) {tft.print(timeStr);} else {tft.print("BRUCE 1.0b");}
-
     drawStatusBar();
 
 #if defined(HAS_TOUCH)
@@ -1400,7 +1337,6 @@ void printTitle(const String &title) {
     t.toUpperCase();
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
-    // Scale down title font if it doesn't fit the screen width
     int titleSize = FM;
     while (titleSize > FP && (int)(t.length() * titleSize * LW) > tftWidth - 2 * BORDER_PAD_X) {
         titleSize--;
@@ -1465,10 +1401,10 @@ void drawBatteryStatus(uint8_t bat) {
     const int barW = battW - 2 * insetX;
     const int barH = battH - 2 * insetY;
     const int textGap = FP + 3;
-    const int textClearW = 4 * LW * FP + 4; // fits "100%" / "CHG"
+    const int textClearW = 4 * LW * FP + 4;
 
     tft.fillRect(battX - textGap - textClearW, battY, textClearW, battH + 1, bruceConfig.bgColor);
-    int textY = BORDER_PAD_X; // top-align with the clock/version text drawn at BORDER_PAD_X
+    int textY = BORDER_PAD_X;
 
     tft.setTextSize(FP);
     if (charging) {
@@ -1507,8 +1443,6 @@ void drawWireguardStatus(int x, int y) {
         tft.drawRoundRect(x + 3, y + 7, 10, 7, 1, bruceConfig.priColor);
     }
 }
-
-// desenhos do menu principal, sprite "draw" com 80x80 pixels
 
 void drawSdSmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
@@ -1621,17 +1555,7 @@ void drawMfkey64Icon(int x, int y) {
     tft.drawCircle(x + 48, y + 12, 4, getColorVariation(bruceConfig.priColor, 3, -1));
 }
 
-// ####################################################################################################
-//  Draw a JPEG on the TFT, images will be cropped on the right/bottom sides if they do not fit
-// ####################################################################################################
-//  from:
-//  https://github.com/Bodmer/TFT_eSPI/blob/master/examples/Generic/ESP32_SDcard_jpeg/ESP32_SDcard_jpeg.ino
-//  This function assumes xpos,ypos is a valid screen coordinate. For convenience images that do not
-//  fit totally on the screen are cropped to the nearest MCU size and may leave right/bottom borders.
 void jpegRender(int xpos, int ypos) {
-
-    // jpegInfo(); // Print information from the JPEG file (could comment this line out)
-
     uint16_t *pImg;
     uint16_t mcu_w = JpegDec.MCUWidth;
     uint16_t mcu_h = JpegDec.MCUHeight;
@@ -1641,39 +1565,28 @@ void jpegRender(int xpos, int ypos) {
     bool swapBytes = tft.getSwapBytes();
     tft.setSwapBytes(true);
 
-    // Jpeg images are draw as a set of image block (tiles) called Minimum Coding Units (MCUs)
-    // Typically these MCUs are 16x16 pixel blocks
-    // Determine the width and height of the right and bottom edge image blocks
     uint32_t min_w = jpg_min(mcu_w, max_x % mcu_w);
     uint32_t min_h = jpg_min(mcu_h, max_y % mcu_h);
 
-    // save the current image block size
     uint32_t win_w = mcu_w;
     uint32_t win_h = mcu_h;
 
-    // save the coordinate of the right and bottom edges to assist image cropping
-    // to the screen size
     max_x += xpos;
     max_y += ypos;
 
-    // Fetch data from the file, decode and display
     tft.fillRect(xpos, ypos, JpegDec.width, JpegDec.height, TFT_BLACK);
-    while (JpegDec.read()) {   // While there is more data in the file
-        pImg = JpegDec.pImage; // Decode a MCU (Minimum Coding Unit, typically a 8x8 or 16x16 pixel block)
+    while (JpegDec.read()) {
+        pImg = JpegDec.pImage;
 
-        // Calculate coordinates of top left corner of current MCU
         int mcu_x = JpegDec.MCUx * mcu_w + xpos;
         int mcu_y = JpegDec.MCUy * mcu_h + ypos;
 
-        // check if the image block size needs to be changed for the right edge
         if (mcu_x + mcu_w <= max_x) win_w = mcu_w;
         else win_w = min_w;
 
-        // check if the image block size needs to be changed for the bottom edge
         if (mcu_y + mcu_h <= max_y) win_h = mcu_h;
         else win_h = min_h;
 
-        // copy pixels into a contiguous block
         if (win_w != mcu_w) {
             uint16_t *cImg;
             int p = 0;
@@ -1687,21 +1600,16 @@ void jpegRender(int xpos, int ypos) {
             }
         }
 
-        // calculate how many pixels must be drawn
-        uint32_t mcu_pixels = win_w * win_h;
-
-        // draw image MCU block only if it will fit on the screen
         if ((mcu_x + win_w) <= tft.width() && (mcu_y + win_h) <= tft.height())
             tft.pushImage(mcu_x, mcu_y, win_w, win_h, pImg);
         else if ((mcu_y + win_h) > tft.height())
-            JpegDec.abort(); // Image has run off bottom of screen so abort decoding
+            JpegDec.abort();
     }
 
     tft.setSwapBytes(swapBytes);
 }
 
 bool showJpeg(FS &fs, const String &filename, int x, int y, bool center) {
-    // record the current time so we can measure how long it takes to draw an image
     uint32_t drawTime = millis();
     File picture;
     if (fs.exists(filename)) picture = fs.open(filename, FILE_READ);
@@ -1709,10 +1617,8 @@ bool showJpeg(FS &fs, const String &filename, int x, int y, bool center) {
 
     const size_t data_size = picture.size();
 
-    // Alloc memory into heap
     uint8_t *data_array = new uint8_t[data_size];
     if (data_array == nullptr) {
-        // Fail allocating memory
         picture.close();
         delete[] data_array;
         return false;
@@ -1720,28 +1626,11 @@ bool showJpeg(FS &fs, const String &filename, int x, int y, bool center) {
 
     uint8_t data;
     int i = 0;
-    byte line_len = 0;
 
     while (picture.available()) {
         data = picture.read();
         data_array[i] = data;
         i++;
-
-        // print array on Serial
-        /*
-        Serial.print("0x");
-        if (abs(data) < 16) {
-          Serial.print("0");
-        }
-
-        Serial.print(data, HEX);
-        Serial.print(","); // Add value and comma
-        line_len++;
-        if (line_len >= 32) {
-          line_len = 0;
-          Serial.println();
-        }
-        */
     }
 
     picture.close();
@@ -1752,7 +1641,7 @@ bool showJpeg(FS &fs, const String &filename, int x, int y, bool center) {
     } else {
         displayError(filename + " Fail");
         delay(2500);
-        delete[] data_array; // free heap before leaving
+        delete[] data_array;
         return false;
     }
 
@@ -1763,16 +1652,14 @@ bool showJpeg(FS &fs, const String &filename, int x, int y, bool center) {
         }
         jpegRender(x, y);
     }
-    // calculate how long it took to draw the image
-    drawTime = millis() - drawTime; // Calculate the time it took
+    drawTime = millis() - drawTime;
 
-    // print the results to the serial port
     Serial.print("Total render time was    : ");
     Serial.print(drawTime);
     Serial.println(" ms");
     Serial.println("=====================================");
 
-    delete[] data_array; // free heap before leaving
+    delete[] data_array;
     return true;
 }
 
@@ -1796,13 +1683,6 @@ bool showJpeg(const uint8_t *data_array, size_t data_size, int x, int y, bool ce
 }
 
 #if !defined(LITE_VERSION)
-// ####################################################################################################
-//  Draw a GIF on the TFT
-//  derived from
-//  https://github.com/bitbank2/AnimatedGIF/blob/master/examples/TFT_eSPI_memory/TFT_eSPI_memory.ino and
-//  https://github.com/bitbank2/AnimatedGIF/blob/master/examples/best_practices_example/best_practices_example.ino
-// ####################################################################################################
-
 Gif::Gif() {
     gifPosition.x = 0;
     gifPosition.y = 0;
@@ -1850,9 +1730,8 @@ int32_t Gif::readFile(GIFFILE *pFile, uint8_t *pBuf, int32_t iLen) {
     int32_t iBytesRead;
     iBytesRead = iLen;
     File *f = static_cast<File *>(pFile->fHandle);
-    // Note: If you read a file all the way to the last byte, seek() stops working
     if ((pFile->iSize - pFile->iPos) < iLen)
-        iBytesRead = pFile->iSize - pFile->iPos - 1; // <-- ugly work-around
+        iBytesRead = pFile->iSize - pFile->iPos - 1;
     if (iBytesRead <= 0) return 0;
     iBytesRead = (int32_t)f->read(pBuf, iBytesRead);
     pFile->iPos = f->position();
@@ -1879,41 +1758,39 @@ void Gif::GIFDraw(GIFDRAW *pDraw) {
     iWidth = pDraw->iWidth;
     if (iWidth > tftWidth) iWidth = tftWidth;
     usPalette = pDraw->pPalette;
-    y = pDraw->iY + pDraw->y; // current line
+    y = pDraw->iY + pDraw->y;
 
     s = pDraw->pPixels;
-    if (pDraw->ucDisposalMethod == 2) { // restore to background color
+    if (pDraw->ucDisposalMethod == 2) {
         for (x = 0; x < iWidth; x++) {
             if (s[x] == pDraw->ucTransparent) s[x] = pDraw->ucBackground;
         }
         pDraw->ucHasTransparency = 0;
     }
-    // Apply the new pixels to the main image
-    if (pDraw->ucHasTransparency) { // if transparency used
+    if (pDraw->ucHasTransparency) {
         uint8_t *pEnd, c, ucTransparent = pDraw->ucTransparent;
         int x, iCount;
         pEnd = s + iWidth;
         x = 0;
-        iCount = 0; // count non-transparent pixels
+        iCount = 0;
         while (x < iWidth) {
             c = ucTransparent - 1;
             d = usTemp;
             while (c != ucTransparent && s < pEnd) {
                 c = *s++;
-                if (c == ucTransparent) { // done, stop
-                    s--;                  // back up to treat it like transparent
-                } else {                  // opaque
+                if (c == ucTransparent) {
+                    s--;
+                } else {
                     *d++ = usPalette[c];
                     iCount++;
                 }
-            } // while looking for opaque pixels
-            if (iCount) { // any opaque pixels?
+            }
+            if (iCount) {
                 tft.drawPixel(0, 0, 0);
                 tft.pushImage(pDraw->iX + x + position->x, y + position->y, iCount, 1, (uint16_t *)usTemp);
                 x += iCount;
                 iCount = 0;
             }
-            // no, look for a run of transparent pixels
             c = ucTransparent;
             while (c == ucTransparent && s < pEnd) {
                 c = *s++;
@@ -1921,18 +1798,17 @@ void Gif::GIFDraw(GIFDRAW *pDraw) {
                 else s--;
             }
             if (iCount) {
-                x += iCount; // skip these
+                x += iCount;
                 iCount = 0;
             }
         }
     } else {
         s = pDraw->pPixels;
-        // Translate the 8-bit pixels through the RGB565 palette (already byte reversed)
         for (x = 0; x < iWidth; x++) usTemp[x] = usPalette[*s++];
         tft.drawPixel(0, 0, 0);
         tft.pushImage(pDraw->iX + position->x, y + position->y, iWidth, 1, (uint16_t *)usTemp);
     }
-} /* GIFDraw() */
+}
 
 bool Gif::openGIF(FS *fs, const char *filename) {
     if (fs != NULL) {
@@ -1950,12 +1826,6 @@ bool Gif::openGIF(FS *fs, const char *filename) {
     return false;
 }
 
-// Play a single frame
-// returns:
-// 2 = skipped waiting for another frame
-// 1 = good result and more frames exist
-// 0 = no more frames exist, a frame may or may not have been played: use getLastError() and look for
-// GIF_SUCCESS to know if a frame was played -1 = error
 int Gif::playFrame(int x, int y, bool bSync) {
     if (gif == nullptr) return -1;
 
@@ -1966,13 +1836,6 @@ int Gif::playFrame(int x, int y, bool bSync) {
 
 int Gif::getLastError() { return gif->getLastError(); }
 
-/*
- * playDurationMs:
- *  -1 : Play the GIF in an infinite loop
- *  0  : Play the GIF once
- * >0  : Play the GIF for the specified duration in milliseconds
- *       (e.g., 1000 = play for 1 second)
- */
 bool showGif(
     FS *fs, const char *filename, int x, int y, bool center, int playDurationMs, bool resetButtonStatus
 ) {
@@ -2002,20 +1865,14 @@ bool showGif(
     return true;
 }
 #endif
-/***************************************************************************************
-** Function name: getComplementaryColor2
-** Description:   Get simple complementary color in RGB565 format
-***************************************************************************************/
+
 uint16_t getComplementaryColor2(uint16_t color) {
     int r = 31 - ((color >> 11) & 0x1F);
     int g = 63 - ((color >> 5) & 0x3F);
     int b = 31 - (color & 0x1F);
     return (r << 11) | (g << 5) | b;
 }
-/***************************************************************************************
-** Function name: getComplementaryColor
-** Description:   Get complementary color in RGB565 format
-***************************************************************************************/
+
 uint16_t getComplementaryColor(uint16_t color) {
     double r = ((color >> 11) & 0x1F) / 31.0;
     double g = ((color >> 5) & 0x3F) / 63.0;
@@ -2040,7 +1897,6 @@ uint16_t getComplementaryColor(uint16_t color) {
 
     double c = (1 - std::abs(2 * lightness - 1)) * saturation;
     double x = c * (1 - std::abs(fmod(compHue / 60, 2) - 1));
-    double m = lightness - c / 2;
 
     double compR = 0, compG = 0, compB = 0;
     if (compHue >= 0 && compHue < 60) {
@@ -2065,16 +1921,11 @@ uint16_t getComplementaryColor(uint16_t color) {
 
     uint16_t compl_color = uint8_t(compR * 31) << 11 | uint8_t(compG * 63) << 5 | uint8_t(compB * 31);
 
-    // change black color
     if (compl_color == 0) compl_color = color - 0x1111;
 
     return compl_color;
 }
 
-/***************************************************************************************
-** Function name: getColorVariation
-** Description:   Get a variation of color in RGB565 format
-***************************************************************************************/
 uint16_t getColorVariation(uint16_t color, int delta, int direction) {
     uint8_t r = ((color >> 11) & 0x1F);
     uint8_t g = ((color >> 5) & 0x3F);
@@ -2092,9 +1943,7 @@ uint16_t getColorVariation(uint16_t color, int delta, int direction) {
         b = min(31, b + delta);
     }
 
-    uint16_t compl_color = r << 11 | g << 5 | b;
-
-    return compl_color;
+    return r << 11 | g << 5 | b;
 }
 
 uint16_t blendColors(uint16_t a, uint16_t b, uint8_t t) {
@@ -2115,49 +1964,39 @@ void buildHeatPalette(uint16_t *lut, uint8_t n) {
     lut[0] = bg;
     for (uint8_t i = 1; i < n; i++) {
         int t = i * 255 / (n - 1);
-        // ramp to the primary for the lower two thirds, then burn toward the
-        // highlight so strong signals stay readable against a busy plot
         lut[i] = (t < 170) ? blendColors(bg, pri, 55 + t * 200 / 255)
                            : blendColors(pri, hot, (t - 170) * 255 / 85);
     }
 }
 
-// Draw BITMAP files
-// These read 16- and 32-bit types from the SD card file.
-// BMP data is stored little-endian, Arduino is little-endian too.
-// May need to reverse subscript order if porting elsewhere.
-
 uint16_t read16(fs::File &f) {
-    uint16_t result = 0;                // Initialize to prevent undefined behavior
-    ((uint8_t *)&result)[0] = f.read(); // LSB
-    ((uint8_t *)&result)[1] = f.read(); // MSB
+    uint16_t result = 0;
+    ((uint8_t *)&result)[0] = f.read();
+    ((uint8_t *)&result)[1] = f.read();
     return result;
 }
 
 uint32_t read32(fs::File &f) {
-    uint32_t result = 0;                // Initialize to prevent undefined behavior
-    ((uint8_t *)&result)[0] = f.read(); // LSB
+    uint32_t result = 0;
+    ((uint8_t *)&result)[0] = f.read();
     ((uint8_t *)&result)[1] = f.read();
     ((uint8_t *)&result)[2] = f.read();
-    ((uint8_t *)&result)[3] = f.read(); // MSB
+    ((uint8_t *)&result)[3] = f.read();
     return result;
 }
+
 bool drawBmp(FS &fs, const String &filename, int x, int y, bool center) {
     if ((x >= tft.width()) || (y >= tft.height())) return false;
     uint32_t startTime = millis();
 
-    File bmpFS;
-
-    // Open requested file on SD card
-    bmpFS = fs.open(filename, "r");
-
+    File bmpFS = fs.open(filename, "r");
     if (!bmpFS) {
         Serial.print("File not found");
         goto ERROR;
     }
 
     uint32_t seekOffset;
-    uint16_t w, h, row, col;
+    uint16_t w, h, row;
     uint8_t r, g, b;
 
     if (read16(bmpFS) == 0x4D42) {
@@ -2183,11 +2022,9 @@ bool drawBmp(FS &fs, const String &filename, int x, int y, bool center) {
             uint8_t lineBuffer[w * 3 + padding];
 
             for (row = 0; row < h; row++) {
-
                 bmpFS.read(lineBuffer, sizeof(lineBuffer));
                 uint8_t *bptr = lineBuffer;
                 uint16_t *tptr = (uint16_t *)lineBuffer;
-                // Convert 24 to 16-bit colours
                 for (uint16_t col = 0; col < w; col++) {
                     b = *bptr++;
                     g = *bptr++;
@@ -2195,11 +2032,7 @@ bool drawBmp(FS &fs, const String &filename, int x, int y, bool center) {
                     *tptr++ = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
                 }
 
-                // Push the pixel row to screen, pushImage will crop the line if needed
-                // y is decremented as the BMP image is drawn bottom up
-                tft.drawPixel(
-                    0, 0, 0
-                ); // shared TFT_Spi devices struggle to work, need call a line first sometimes
+                tft.drawPixel(0, 0, 0);
                 tft.pushImage(x, y--, w, 1, (uint16_t *)lineBuffer);
             }
             tft.setSwapBytes(oldSwapBytes);
@@ -2224,15 +2057,14 @@ bool drawImg(
 ) {
     String ext = filename.substring(filename.lastIndexOf('.'));
     ext.toLowerCase();
-    uint8_t fls = 2;         // 2 for Little FS
-    if (&fs == &SD) fls = 0; // 0 for SD
+    uint8_t fls = 2;
+    if (&fs == &SD) fls = 0;
     tft.imageToBin(fls, filename, x, y, center, playDurationMs);
     if (ext.endsWith("jpg")) return showJpeg(fs, filename, x, y, center);
     else if (ext.endsWith("bmp")) return drawBmp(fs, filename, x, y, center);
     else if (ext.endsWith("png")) return drawPNG(fs, filename, x, y, center);
 
 #if !defined(LITE_VERSION)
-
     else if (ext.endsWith("gif"))
         return showGif(&fs, filename.c_str(), x, y, center, playDurationMs, resetButtonStatus);
 #endif
@@ -2242,28 +2074,41 @@ bool drawImg(
 }
 
 #if !defined(LITE_VERSION)
-/// Draw PNG files
-
+#ifdef INTELSHORT
+#pragma push_macro("INTELSHORT")
+#undef INTELSHORT
+#define RESTORE_INTELSHORT
+#endif
+#ifdef INTELLONG
+#pragma push_macro("INTELLONG")
+#undef INTELLONG
+#define RESTORE_INTELLONG
+#endif
 #include <PNGdec.h>
+#ifdef RESTORE_INTELSHORT
+#pragma pop_macro("INTELSHORT")
+#undef RESTORE_INTELSHORT
+#endif
+#ifdef RESTORE_INTELLONG
+#pragma pop_macro("INTELLONG")
+#undef RESTORE_INTELLONG
+#endif
+
 #if TFT_WIDTH > TFT_HEIGHT
 #define MAX_IMAGE_WIDTH TFT_WIDTH
 #else
 #define MAX_IMAGE_WIDTH TFT_HEIGHT
 #endif
 PNG *png = nullptr;
-// Optional pointer to write decoded lines into a cached BIN file
 static File *pngBinOut = nullptr;
 static bool pngCacheOnly = false;
-// Optionally use heap capabilities on ESP32 to pick the best memory region for the decoder
 #if defined(ESP32)
 #include <esp_heap_caps.h>
 #endif
-// Functions to access a file on the SD card
 File myfile;
 FS *_fs;
 
 void *myOpen(const char *filename, int32_t *size) {
-    // Serial.printf("Attempting to open %s\n", filename);
     myfile = _fs->open(filename);
     *size = myfile.size();
     return &myfile;
@@ -2279,18 +2124,15 @@ int32_t mySeek(PNGFILE *handle, int32_t position) {
     if (!myfile) return 0;
     return myfile.seek(position);
 }
-// Function to draw pixels to the display
 int16_t xpos = 0;
 int16_t ypos = 0;
 int PNGDraw(PNGDRAW *pDraw) {
     uint16_t usPixels[MAX_IMAGE_WIDTH];
-    // static uint16_t dmaBuffer[MAX_IMAGE_WIDTH]; // static so buffer persists after fn exit
     uint8_t r = ((uint16_t)bruceConfig.bgColor & 0xF800) >> 8;
     uint8_t g = ((uint16_t)bruceConfig.bgColor & 0x07E0) >> 3;
     uint8_t b = ((uint16_t)bruceConfig.bgColor & 0x001F) << 3;
     png->getLineAsRGB565(pDraw, usPixels, PNG_RGB565_BIG_ENDIAN, b << 16 | g << 8 | r);
     if (!pngCacheOnly) {
-        tft.drawPixel(0, 0, 0);
         tft.drawPixel(0, 0, 0);
         tft.pushImage(xpos, ypos + pDraw->y, pDraw->iWidth, 1, usPixels);
     }
@@ -2298,7 +2140,6 @@ int PNGDraw(PNGDRAW *pDraw) {
     return 1;
 }
 
-// Build a cache path alongside the PNG: <dir>/tmp/<basename>.bin
 static String buildPngBinPath(const String &pngPath) {
     int slash = pngPath.lastIndexOf('/');
     String dir = (slash >= 0) ? pngPath.substring(0, slash) : "";
@@ -2320,7 +2161,6 @@ static bool ensureTmpDir(FS &fs, const String &binPath) {
     return fs.mkdir(dir);
 }
 
-// Render a previously cached BIN (RGB565 LE with 2-byte width/height header)
 static bool drawPngBin(FS &fs, const String &binPath, int x, int y, bool center) {
     File f = fs.open(binPath, FILE_READ);
     if (!f) return false;
@@ -2368,12 +2208,11 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
 
     String binPath = buildPngBinPath(filename);
     if (fs.exists(binPath)) {
-        if (pngCacheOnly) return true; // cache already ready
+        if (pngCacheOnly) return true;
         if (drawPngBin(fs, binPath, x, y, center)) return true;
-        fs.remove(binPath); // stale cache, fall back to decode
+        fs.remove(binPath);
     }
 
-    // Allocate decoder only while drawing, then release to keep RAM available for Wi-Fi/AP usage
 #if defined(ESP32)
     bool usedHeapCaps = true;
     void *mem = psramFound() ? heap_caps_malloc(sizeof(PNG), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
@@ -2384,8 +2223,6 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     }
 #else
     void *mem = malloc(sizeof(PNG));
-#endif
-#if !defined(ESP32)
     bool usedHeapCaps = false;
 #endif
 
@@ -2398,9 +2235,6 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     png = new (mem) PNG();
     int16_t rc = png->open(filename.c_str(), myOpen, myClose, myRead, mySeek, PNGDraw);
     if (rc == PNG_SUCCESS) {
-        // Serial.printf("image specs: (%d x %d), %d bpp, pixel type: %d\n", png->getWidth(),
-        // png->getHeight(), png->getBpp(), png->getPixelType());
-
         File binFile;
         if (ensureTmpDir(fs, binPath)) {
             binFile = fs.open(binPath, FILE_WRITE);
@@ -2433,16 +2267,13 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
         }
         if (rc != PNG_SUCCESS && fs.exists(binPath)) { fs.remove(binPath); }
 
-        // How long did rendering take...
         Serial.print("PNG Loaded in ");
         Serial.print(millis() - dt);
         Serial.println("ms");
     } else {
-        // Decode/open failed, ensure no stale cache
         if (fs.exists(binPath)) fs.remove(binPath);
     }
 
-    // Destroy placement-new object and free memory so RAM is available after rendering
     png->~PNG();
 #if defined(ESP32)
     if (usedHeapCaps) heap_caps_free(mem);
@@ -2455,7 +2286,6 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     return rc == PNG_SUCCESS;
 }
 
-// Prepare (or verify) the cached BIN for a PNG without rendering it on screen
 bool preparePngBin(FS &fs, const String &filename) {
     bool previous = pngCacheOnly;
     pngCacheOnly = true;
@@ -2473,4 +2303,3 @@ bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
     return false;
 }
 #endif
-```[cite: 3]
