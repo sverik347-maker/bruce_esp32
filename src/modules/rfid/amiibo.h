@@ -9,10 +9,6 @@
 #ifndef __AMIIBO_H__
 #define __AMIIBO_H__
 
-#if !defined(NO_AMIIBOLINK)
-#define NO_AMIIBOLINK
-#endif
-
 #if !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
 #include <amiibolink.h>
 

@@ -9,7 +9,7 @@
 
 class Adafruit_PN532;
 
-#if !defined(NO_PN532)
+#if !defined(LITE_VERSION) && !defined(NO_PN532)
 class EMVReader {
     PN532 *_rfid = nullptr;
     Adafruit_PN532 *nfc = nullptr;
