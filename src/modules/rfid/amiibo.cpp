@@ -5,7 +5,7 @@
  * @version 0.2
  * @date 2024-10-11
  */
-#ifndef LITE_VERSION
+#if !defined(LITE_VERSION) && !defined(NO_AMIIBOLINK)
 #include "amiibo.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
