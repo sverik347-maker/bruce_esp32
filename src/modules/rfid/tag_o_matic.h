@@ -122,4 +122,3 @@ private:
 };
 
 #endif
-```[cite: 7]
