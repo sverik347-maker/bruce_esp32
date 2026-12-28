@@ -2,8 +2,11 @@
 #include "core/display.h"
 #include "core/settings.h"
 #include "core/utils.h"
-#include "modules/bjs_interpreter/interpreter.h" // for JavaScript interpreter
-#include <algorithm>                             // for std::sort
+
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
+#include "modules/bjs_interpreter/interpreter.h"
+#include <algorithm>
+#endif
 
 void ScriptsMenu::optionsMenu() {
 #if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)

@@ -2,10 +2,18 @@
 #include "bus_HAL.h"
 #include "display.h" // using displayRedStripe as error msg
 #include "modules/badusb_ble/ducky_typer.h"
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
 #include "modules/bjs_interpreter/interpreter.h"
+#endif
+
+#if !defined(NO_GPS)
 #include "modules/gps/wdgwars.h"
 #include "modules/gps/wigle.h"
+#endif
+
+#if !defined(NO_TVBGONE)
 #include "modules/ir/TV-B-Gone.h"
+#endif
 #include "modules/ir/custom_ir.h"
 #include "modules/others/audio.h"
 #if defined(HAS_SPEAKER)
@@ -763,6 +771,8 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
 
                                                      if (readSubFile(&fs, filepath, data)) txSubFile(data);
                                                  }});
+
+#if !defined(NO_GPS)
             if (filepath.endsWith(".csv")) {
                 options.insert(options.begin(), {"Wigle Upload", [&]() {
                                                      delay(200);
@@ -785,7 +795,9 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      wdg.upload_all(&fs, Folder);
                                                  }});
             }
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+#endif
+
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
             if (filepath.endsWith(".bjs") || filepath.endsWith(".js")) {
                 options.insert(options.begin(), {"JS Script Run", [&]() {
                                                      delay(200);

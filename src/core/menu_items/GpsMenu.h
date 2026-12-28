@@ -1,6 +1,8 @@
 #ifndef __GPS_MENU_H__
 #define __GPS_MENU_H__
 
+#if !defined(NO_GPS)
+
 #include <MenuItemInterface.h>
 
 class GpsMenu : public MenuItemInterface {
@@ -17,4 +19,6 @@ private:
     void configMenu(void);
 };
 
-#endif
+#endif // !NO_GPS
+
+#endif // __GPS_MENU_H__

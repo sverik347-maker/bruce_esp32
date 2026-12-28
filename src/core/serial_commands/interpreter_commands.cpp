@@ -1,10 +1,11 @@
 #include "interpreter_commands.h"
 #include "core/sd_functions.h"
 #include "helpers.h"
+
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
 #include "modules/bjs_interpreter/interpreter.h"
 
 static uint32_t jsCallback(cmd *c) {
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
     Command cmd(c);
 
     const int argc = cmd.countArgs();
@@ -34,13 +35,11 @@ static uint32_t jsCallback(cmd *c) {
     String filepath;
     if (first == "run_from_file") {
         if (argc < 2) return false;
-
         filepath = cmd.getArgument(1).getValue();
     } else {
         filepath = first;
     }
 
-    // Fallback: `js <path>` runs the script file.
     filepath.trim();
     if (!filepath.startsWith("/")) filepath = "/" + filepath;
 
@@ -54,16 +53,12 @@ static uint32_t jsCallback(cmd *c) {
 
     run_bjs_script_headless(*fs, filepath);
     return true;
-#else
-    return true;
-#endif
 }
 
+#endif
+
 void createInterpreterCommands(SimpleCLI *cli) {
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-    // Boundless so we can support both:
-    // - subcommands: `js exit`, `js run_from_file <path>`, `js run_from_buffer <size>`
-    // - fallback: `js <path>` for flipper0-compatiblity https://docs.flipper.net/development/cli/#GjMyY
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
     cli->addBoundlessCmd("js,run,interpret/er", jsCallback);
 #endif
 }

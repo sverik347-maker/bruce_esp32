@@ -3,7 +3,7 @@
 #include "core/wifi/wifi_common.h"
 #include "current_year.h"
 #include "display.h"
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
 #include "modules/bjs_interpreter/interpreter.h"
 #endif
 #include "modules/ble_api/ble_api.hpp"
@@ -1310,11 +1310,11 @@ void setStartupApp() {
 
         options.push_back({appName.c_str(), [=]() {
                                bruceConfig.setStartupApp(appName);
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-                               if (appName == "JS Interpreter") {
-                                   options = getScriptsOptionsList("", true);
-                                   loopOptions(options, MENU_TYPE_SUBMENU, "Startup Script");
-                               }
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
+if (appName == "JS Interpreter") {
+    options = getScriptsOptionsList("", true);
+    loopOptions(options, MENU_TYPE_SUBMENU, "Startup Script");
+}
 #endif
                            }});
     }
@@ -1327,19 +1327,21 @@ void setStartupApp() {
 **  Function: setGpsBaudrateMenu
 **  Handles Menu to set the baudrate for the GPS module
 **********************************************************************/
+#if !defined(NO_GPS)
 void setGpsBaudrateMenu() {
     options = {
-        {"9600 bps",   [=]() { bruceConfigPins.setGpsBaudrate(9600); },  bruceConfigPins.gpsBaudrate == 9600 },
+        {"9600 bps",   [=]() { bruceConfigPins.setGpsBaudrate(9600); },  bruceConfigPins.gpsBaudrate == 9600},
         {"19200 bps",  [=]() { bruceConfigPins.setGpsBaudrate(19200); }, bruceConfigPins.gpsBaudrate == 19200},
         {"38400 bps",  [=]() { bruceConfigPins.setGpsBaudrate(38400); }, bruceConfigPins.gpsBaudrate == 38400},
         {"57600 bps",  [=]() { bruceConfigPins.setGpsBaudrate(57600); }, bruceConfigPins.gpsBaudrate == 57600},
         {"115200 bps",
          [=]() { bruceConfigPins.setGpsBaudrate(115200); },
-         bruceConfigPins.gpsBaudrate == 115200                                                               },
+         bruceConfigPins.gpsBaudrate == 115200},
     };
 
     loopOptions(options, bruceConfigPins.gpsBaudrate);
 }
+#endif
 
 /*********************************************************************
 **  Function: setWifiApSsidMenu

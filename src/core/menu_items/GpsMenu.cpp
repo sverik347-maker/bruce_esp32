@@ -2,18 +2,22 @@
 #include "core/display.h"
 #include "core/settings.h"
 #include "core/utils.h"
+#include <math.h>
+
+#if !defined(NO_GPS)
+
 #include "modules/gps/gps_tracker.h"
 #include "modules/gps/wardriving.h"
-#include <math.h>
 
 void GpsMenu::optionsMenu() {
     options = {
-        {"Wardriving",  [this]() { wardrivingMenu(); }},
+        {"Wardriving", [this]() { wardrivingMenu(); }},
 #if !defined(LITE_VERSION)
-        {"GPS Tracker", [=]() { GPSTracker(); }       },
+        {"GPS Tracker", [=]() { GPSTracker(); }},
 #endif
-        {"Config",      [this]() { configMenu(); }    },
+        {"Config", [this]() { configMenu(); }},
     };
+
     addOptionToMainMenu();
 
     String txt = "GPS (" + String(bruceConfigPins.gpsBaudrate) + " bps)";
@@ -23,22 +27,25 @@ void GpsMenu::optionsMenu() {
 void GpsMenu::wardrivingMenu() {
     options = {
         {"Scan WiFi Networks", []() { Wardriving(true, false); }},
-        {"Scan BLE Devices",   []() { Wardriving(false, true); }},
-        {"Scan Both",          []() { Wardriving(true, true); } },
-        {"Back",               [this]() { optionsMenu(); }      },
+        {"Scan BLE Devices", []() { Wardriving(false, true); }},
+        {"Scan Both", []() { Wardriving(true, true); }},
+        {"Back", [this]() { optionsMenu(); }},
     };
 
     loopOptions(options, MENU_TYPE_SUBMENU, "Wardriving");
 }
+
 void GpsMenu::configMenu() {
     options = {
-        {"Baudrate", setGpsBaudrateMenu                                 },
+        {"Baudrate", setGpsBaudrateMenu},
         {"GPS Pins", [=]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }},
-        {"Back",     [this]() { optionsMenu(); }                        },
+        {"Back", [this]() { optionsMenu(); }},
     };
 
     loopOptions(options, MENU_TYPE_SUBMENU, "GPS Config");
 }
+
+#endif
 
 void GpsMenu::drawIcon(float scale) {
     clearIconArea();
