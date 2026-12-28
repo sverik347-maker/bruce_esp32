@@ -9,9 +9,6 @@
 
 #ifndef HAS_1_BUTTON
 #define HAS_1_BUTTON 0
-#else
-#undef HAS_1_BUTTON
-#define HAS_1_BUTTON 1
 #endif
 
 int max_FM_size = tftWidth / (LW * FM) - 1;
@@ -234,7 +231,6 @@ struct box_t {
         return this->x <= x && x < (this->x + this->w) && this->y <= y && y < (this->y + this->h);
     }
 };
-
 #endif
 
 // Retrieves the current keyStroke from InputHandler, resets it after use.
@@ -349,10 +345,10 @@ bool handleDelete(String &current_text, int &cursor_x, int &cursor_y) {
 bool handleCharacterAdd(
     String &current_text, char character, int &cursor_x, int &cursor_y, const int max_size, bool mask_input
 ) {
-    if (current_text.length() >= max_size) return false;
+    if (static_cast<int>(current_text.length()) >= max_size) return false;
 
     current_text += character;
-    if (current_text.length() != (max_FP_size + 1)) {
+    if (static_cast<int>(current_text.length()) != (max_FP_size + 1)) {
         if (mask_input) {
             tft.print("*");
         } else {
@@ -365,7 +361,7 @@ bool handleCharacterAdd(
 }
 
 bool handleSpaceAdd(String &current_text, const int max_size) {
-    if (current_text.length() >= max_size) return false;
+    if (static_cast<int>(current_text.length()) >= max_size) return false;
     current_text += ' ';
     return true;
 }
@@ -401,9 +397,9 @@ KeyboardAction handleKeyboardSelection(
 #endif
             default: break;
         }
-    } else if (y > -1 && current_text.length() < max_size) {
+    } else if (y > -1 && static_cast<int>(current_text.length()) < max_size) {
         if (handleCharacterAdd(current_text, character, cursor_x, cursor_y, max_size, mask_input)) {
-            if (current_text.length() >= max_size) {
+            if (static_cast<int>(current_text.length()) >= max_size) {
                 x = 0;
                 y = -1;
             }
@@ -489,7 +485,7 @@ String generalKeyboard(
     const int keyboard_boxes = KeyboardHeight * KeyboardWidth;
     const int box_count = keyboard_boxes + buttons_number;
 
-    box_t box_list[box_count];
+    std::vector<box_t> box_list(box_count);
 
     int k = 0;
     for (int i = 0; i < KeyboardWidth; i++) {
@@ -629,15 +625,17 @@ String generalKeyboard(
             );
 
             tft.setTextSize(FM);
-            if (current_text.length() == (max_FM_size) || current_text.length() == (max_FM_size + 1) ||
-                current_text.length() == (max_FP_size) || current_text.length() == (max_FP_size + 1))
+            if (static_cast<int>(current_text.length()) == (max_FM_size) ||
+                static_cast<int>(current_text.length()) == (max_FM_size + 1) ||
+                static_cast<int>(current_text.length()) == (max_FP_size) ||
+                static_cast<int>(current_text.length()) == (max_FP_size + 1))
                 tft.fillRect(3, textbox_y, tftWidth - 3, KBLH, bruceConfig.bgColor);
             if (mask_input) tft.fillRect(4, textbox_y + 1, tftWidth - 5, KBLH - 2, bruceConfig.bgColor);
             tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor));
 
-            if (current_text.length() > max_FM_size) {
+            if (static_cast<int>(current_text.length()) > max_FM_size) {
                 tft.setTextSize(FP);
-                if (current_text.length() > max_FP_size) {
+                if (static_cast<int>(current_text.length()) > max_FP_size) {
                     tft.drawString(visible_text.substring(0, max_FP_size), 5, textbox_text_y);
                     tft.drawString(
                         visible_text.substring(max_FP_size, current_text.length()),
@@ -681,9 +679,9 @@ String generalKeyboard(
             redraw = false;
         }
 
-        if (current_text.length() > max_FM_size) {
+        if (static_cast<int>(current_text.length()) > max_FM_size) {
             tft.setTextSize(FP);
-            if (current_text.length() > max_FP_size) {
+            if (static_cast<int>(current_text.length()) > max_FP_size) {
                 cursor_y = textbox_text_y + LH * FP;
                 cursor_x = BORDER_OFFSET_FROM_SCREEN_EDGE + (current_text.length() - max_FP_size) * LW * FP;
             } else {
@@ -754,7 +752,7 @@ String generalKeyboard(
                     }
                 }
                 if (box_list[buttons_start_index + 3].contain(touchPoint.x, touchPoint.y)) {
-                    if (current_text.length() < max_size) {
+                    if (static_cast<int>(current_text.length()) < max_size) {
                         handleSpaceAdd(current_text, max_size);
                         touchHandled = true;
                     }
@@ -934,14 +932,14 @@ String generalKeyboard(
                     if (keyStr != "") keyStr = keyStr + "+" + i;
                     else keyStr += i;
                 }
-                if (current_text.length() < max_size && !KeyStroke.enter && !KeyStroke.del) {
+                if (static_cast<int>(current_text.length()) < max_size && !KeyStroke.enter && !KeyStroke.del) {
                     current_text += keyStr;
-                    if (current_text.length() != (max_FM_size + 1))
+                    if (static_cast<int>(current_text.length()) != (max_FM_size + 1))
                         tft.print(mask_input && !show_password ? repeatString(keyStr.length(), "*") : keyStr);
                     cursor_x = tft.getCursorX();
                     cursor_y = tft.getCursorY();
-                    if (current_text.length() == (max_FM_size + 1)) redraw = true;
-                    if (current_text.length() == (max_FP_size + 1)) redraw = true;
+                    if (static_cast<int>(current_text.length()) == (max_FM_size + 1)) redraw = true;
+                    if (static_cast<int>(current_text.length()) == (max_FP_size + 1)) redraw = true;
                 }
                 if (KeyStroke.del && current_text.length() > 0) {
                     current_text.remove(current_text.length() - 1);
@@ -954,8 +952,8 @@ String generalKeyboard(
                     tft.setCursor(cursor_x - fontSize * LW, cursor_y);
                     cursor_x = tft.getCursorX();
                     cursor_y = tft.getCursorY();
-                    if (current_text.length() == max_FM_size) redraw = true;
-                    if (current_text.length() == max_FP_size) redraw = true;
+                    if (static_cast<int>(current_text.length()) == max_FM_size) redraw = true;
+                    if (static_cast<int>(current_text.length()) == max_FP_size) redraw = true;
                 }
                 if (KeyStroke.enter) { break; }
                 if (mask_input) redraw = true;

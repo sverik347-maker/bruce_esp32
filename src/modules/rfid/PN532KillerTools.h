@@ -1,6 +1,7 @@
 #ifndef __PN532KILLERTOOLS_H__
 #define __PN532KILLERTOOLS_H__
-#ifndef LITE_VERSION
+
+#if !defined(LITE_VERSION) && !defined(NO_PN532_KILLER)
 #include "PN532Killer.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -74,6 +75,6 @@ private:
     bool _tcpHasClient = false;
     uint32_t _tcpLastPacketMs = 0;
 };
+#endif // !defined(LITE_VERSION) && !defined(NO_PN532_KILLER)
 
-#endif
 #endif
