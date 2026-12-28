@@ -1,5 +1,4 @@
 #include "custom_ir.h"
-#include "TV-B-Gone.h" // for checkIrTxPin()
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
@@ -7,6 +6,19 @@
 #include "core/type_convertion.h"
 #include "ir_utils.h"
 #include <IRutils.h>
+
+void checkIrTxPin() {
+    const std::vector<std::pair<String, int>> pins = IR_TX_PINS;
+    int count = 0;
+
+    for (auto pin : pins) {
+        if (pin.second == bruceConfigPins.irTx) count++;
+    }
+
+    if (count == 0) {
+        gsetIrTxPin(true);
+    }
+}
 
 uint32_t swap32(uint32_t value) {
     return ((value & 0x000000FF) << 24) | ((value & 0x0000FF00) << 8) | ((value & 0x00FF0000) >> 8) |

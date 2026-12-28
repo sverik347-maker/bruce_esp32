@@ -9,12 +9,13 @@
 #include "menu_items/ConnectMenu.h"
 #include "menu_items/EthernetMenu.h"
 #include "menu_items/FMMenu.h"
-#include "menu_items/FileMenu.h"
+#if !defined(LITE_VERSION) && !defined(NO_LORA)
+#include "menu_items/LoRaMenu.h"
+#endif
 #if !defined(NO_GPS)
 #include "menu_items/GpsMenu.h"
 #endif
 #include "menu_items/IRMenu.h"
-#include "menu_items/LoRaMenu.h"
 #include "menu_items/NRF24.h"
 #include "menu_items/OthersMenu.h"
 #include "menu_items/RFIDMenu.h"
@@ -41,7 +42,9 @@ public:
     ScriptsMenu scriptsMenu;
     WifiMenu wifiMenu;
 #if !defined(LITE_VERSION)
+#if !defined(NO_LORA)
     LoRaMenu loraMenu;
+#endif
     EthernetMenu ethernetMenu;
     WireToolsMenu wireToolsMenu;
 #endif

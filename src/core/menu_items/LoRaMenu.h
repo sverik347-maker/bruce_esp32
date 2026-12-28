@@ -1,6 +1,8 @@
 #ifndef __LORA_MENU_H__
 #define __LORA_MENU_H__
-#if !defined(LITE_VERSION)
+
+#if !defined(LITE_VERSION) && !defined(NO_LORA)
+
 #include <MenuItemInterface.h>
 
 void lorachat();
@@ -20,5 +22,6 @@ private:
     void configMenu(void);
 };
 
-#endif
-#endif
+#endif // !LITE_VERSION && !NO_LORA
+
+#endif // __LORA_MENU_H__

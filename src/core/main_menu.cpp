@@ -9,7 +9,7 @@ MainMenu::MainMenu() {
         &bleMenu,
         &rfMenu,
         &nrf24Menu,
-#if !defined(LITE_VERSION)
+#if !defined(LITE_VERSION) && !defined(NO_LORA)
         &loraMenu,
 #endif
 #if !defined(LITE_VERSION)
@@ -24,7 +24,7 @@ MainMenu::MainMenu() {
 #endif
         &rfidMenu,
         &fileMenu,
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
         &scriptsMenu,
 #endif
         &clockMenu,
