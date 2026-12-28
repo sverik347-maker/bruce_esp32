@@ -1,3 +1,4 @@
+
 #include "ScriptsMenu.h"
 #include "core/display.h"
 #include "core/settings.h"
@@ -9,7 +10,7 @@
 #endif
 
 void ScriptsMenu::optionsMenu() {
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+#if !defined(LITE_VERSION) && !defined(NO_BJS_INTERPRETER)
     if (interpreter_state >= 0) {
         interpreter_state = 1;
         returnToMenu = true;
@@ -40,22 +41,26 @@ void ScriptsMenu::drawIcon(float scale) {
     int arrowPadBottom = 3 * arrowPadX;
     int slashSize = 2 * arrowSize;
 
-    // File
     tft.drawRect(iconCenterX - iconW / 2, iconCenterY - iconH / 2, iconW, iconH, bruceConfig.priColor);
+
     tft.fillRect(
-        iconCenterX + iconW / 2 - foldSize, iconCenterY - iconH / 2, foldSize, foldSize, bruceConfig.bgColor
+        iconCenterX + iconW / 2 - foldSize,
+        iconCenterY - iconH / 2,
+        foldSize,
+        foldSize,
+        bruceConfig.bgColor
     );
+
     tft.drawTriangle(
-        (iconCenterX + iconW / 2 - foldSize),
-        (iconCenterY - iconH / 2),
-        (iconCenterX + iconW / 2 - foldSize),
-        (iconCenterY - iconH / 2 + foldSize - 1),
-        (iconCenterX + iconW / 2 - 1),
-        (iconCenterY - iconH / 2 + foldSize - 1),
+        iconCenterX + iconW / 2 - foldSize,
+        iconCenterY - iconH / 2,
+        iconCenterX + iconW / 2 - foldSize,
+        iconCenterY - iconH / 2 + foldSize - 1,
+        iconCenterX + iconW / 2 - 1,
+        iconCenterY - iconH / 2 + foldSize - 1,
         bruceConfig.priColor
     );
 
-    // Left Arrow
     tft.drawLine(
         iconCenterX - iconW / 2 + arrowPadX,
         iconCenterY + iconH / 2 - arrowPadBottom,
@@ -63,6 +68,7 @@ void ScriptsMenu::drawIcon(float scale) {
         iconCenterY + iconH / 2 - arrowPadBottom + arrowSize,
         bruceConfig.priColor
     );
+
     tft.drawLine(
         iconCenterX - iconW / 2 + arrowPadX,
         iconCenterY + iconH / 2 - arrowPadBottom,
@@ -71,7 +77,6 @@ void ScriptsMenu::drawIcon(float scale) {
         bruceConfig.priColor
     );
 
-    // Slash
     tft.drawLine(
         iconCenterX - slashSize / 2,
         iconCenterY + iconH / 2 - arrowPadBottom + arrowSize,
@@ -80,7 +85,6 @@ void ScriptsMenu::drawIcon(float scale) {
         bruceConfig.priColor
     );
 
-    // Right Arrow
     tft.drawLine(
         iconCenterX + iconW / 2 - arrowPadX,
         iconCenterY + iconH / 2 - arrowPadBottom,
@@ -88,6 +92,7 @@ void ScriptsMenu::drawIcon(float scale) {
         iconCenterY + iconH / 2 - arrowPadBottom + arrowSize,
         bruceConfig.priColor
     );
+
     tft.drawLine(
         iconCenterX + iconW / 2 - arrowPadX,
         iconCenterY + iconH / 2 - arrowPadBottom,
