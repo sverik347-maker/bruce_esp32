@@ -9,10 +9,6 @@
 #ifndef __PN532_H__
 #define __PN532_H__
 
-#if !defined(NO_PN532)
-#define NO_PN532
-#endif
-
 #if !defined(LITE_VERSION) && !defined(NO_PN532)
 #include "RFIDInterface.h"
 #include "core/bus_HAL.h"
@@ -103,6 +99,3 @@ private:
 
 #endif // !defined(LITE_VERSION) && !defined(NO_PN532)
 #endif
-```[cite: 7]
-
-В `[env_4mb]` в `platformio.ini` добавь `-DNO_PN532` (и если вылезет `undefined reference` на `PN532` при линковке — прикроешь тем же `#if` его `.cpp` и вызов в `RFIDMenu.cpp`)[cite: 2, 7].

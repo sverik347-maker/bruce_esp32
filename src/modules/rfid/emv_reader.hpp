@@ -1,7 +1,13 @@
 #ifndef EMV_READER_H
 #define EMV_READER_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <Wire.h>
 #include "PN532.h"
 #include "emv_protocol.h"
+
+class Adafruit_PN532;
 
 class EMVReader {
     PN532 *_rfid = nullptr;
@@ -9,6 +15,7 @@ class EMVReader {
     TwoWire *_wire = nullptr; // the PN532's I2C bus (sys_i2c or i2c_bus), I2C modes only
     bool _cancelled = false;
     uint8_t _target = 0;
+
     bool writeFrame(const emv::Bytes &frame);
     bool readFrame(emv::Bytes &frame, size_t length);
     bool waitReady(uint32_t timeout);
@@ -23,4 +30,5 @@ public:
     ~EMVReader();
     void setup();
 };
+
 #endif
