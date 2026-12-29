@@ -17,7 +17,9 @@
 #include "menu_items/GpsMenu.h"
 #endif
 #include "menu_items/IRMenu.h"
+#if !defined(NO_NRF24)
 #include "menu_items/NRF24.h"
+#endif
 #include "menu_items/OthersMenu.h"
 #include "menu_items/RFIDMenu.h"
 #include "menu_items/RFMenu.h"
@@ -36,7 +38,9 @@ public:
     GpsMenu gpsMenu;
 #endif
     IRMenu irMenu;
+#if !defined(NO_NRF24)
     NRF24Menu nrf24Menu;
+#endif
     OthersMenu othersMenu;
     RFIDMenu rfidMenu;
     RFMenu rfMenu;

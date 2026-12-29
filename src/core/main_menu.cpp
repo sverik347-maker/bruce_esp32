@@ -8,7 +8,9 @@ MainMenu::MainMenu() {
         &wifiMenu,
         &bleMenu,
         &rfMenu,
+    #if !defined(NO_NRF24)
         &nrf24Menu,
+#endif
 #if !defined(LITE_VERSION) && !defined(NO_LORA)
         &loraMenu,
 #endif
