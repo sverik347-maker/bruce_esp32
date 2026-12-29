@@ -52,12 +52,12 @@ void hal_encoder_poll(const DeviceEncoder &cfg) {
         RotaryNetSteps += (newPos - lastPos);
         lastPos = newPos;
         lastMoveMs = millis();
-    } else if (posDifference != 0 && millis() - lastMoveMs > 30) {
+    } else if (posDifference != 0 && millis() - lastMoveMs > 150) {
         // Drop any stale queued steps once the encoder has stopped moving.
         posDifference = 0;
     }
 
-    if (millis() - tm < 200 && !LongPress) return;
+    if (millis() - tm < 80 && !LongPress) return;
 
     bool sel = cfg.pin_sel >= 0 && digitalRead(cfg.pin_sel) == LOW;
     bool esc = cfg.pin_esc >= 0 && digitalRead(cfg.pin_esc) == LOW;
