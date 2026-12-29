@@ -14,7 +14,7 @@ MainMenu::MainMenu() {
 #if !defined(LITE_VERSION) && !defined(NO_LORA)
         &loraMenu,
 #endif
-#if !defined(LITE_VERSION)
+#if !defined(LITE_VERSION) && !defined(NO_FM)
         &fmMenu,
 #endif
         &irMenu,

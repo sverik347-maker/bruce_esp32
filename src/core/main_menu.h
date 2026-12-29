@@ -8,7 +8,9 @@
 #include "menu_items/ConfigMenu.h"
 #include "menu_items/ConnectMenu.h"
 #include "menu_items/EthernetMenu.h"
+#if !defined(NO_FM)
 #include "menu_items/FMMenu.h"
+#endif
 #include "menu_items/FileMenu.h"
 #if !defined(LITE_VERSION) && !defined(NO_LORA)
 #include "menu_items/LoRaMenu.h"
@@ -33,7 +35,9 @@ public:
     ClockMenu clockMenu;
     ConnectMenu connectMenu;
     ConfigMenu configMenu;
+#if !defined(NO_FM)
     FMMenu fmMenu;
+#endif
 #if !defined(NO_GPS)
     GpsMenu gpsMenu;
 #endif
