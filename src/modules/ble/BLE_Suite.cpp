@@ -20,7 +20,9 @@
 #include "core/utils.h"
 #include "core/wifi/wifi_common.h"
 #include "fastpair_crypto.h"
+#if !defined(NO_NRF24)
 #include "modules/NRF24/nrf_jammer_api.h"
+#endif
 #include <SD.h>
 #include <algorithm>
 #include <functional>
@@ -2474,6 +2476,7 @@ bool MultiConnectionAttack::advertisingSpam(std::vector<NimBLEAddress> targets) 
     return true;
 }
 
+#if !defined(NO_NRF24)
 bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
     AutoCleanup cleanup([]() { BLEStateManager::deinitBLE(true); });
 
@@ -2500,11 +2503,11 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
         std::vector<String> lines = {
             "BLE JAMMER ACTIVE",
             "Mode: " + String(
-                           bleMode == BLE_JAM_ADV_CHANNELS ? "Advertising Channels"
-                           : bleMode == BLE_JAM_HOP_ADV    ? "Hopping Adv Channels"
-                           : bleMode == BLE_JAM_HOP_ALL    ? "Hopping All BLE Channels"
-                                                           : "Unknown"
-                       ),
+                bleMode == BLE_JAM_ADV_CHANNELS ? "Advertising Channels"
+                : bleMode == BLE_JAM_HOP_ADV ? "Hopping Adv Channels"
+                : bleMode == BLE_JAM_HOP_ALL ? "Hopping All BLE Channels"
+                : "Unknown"
+            ),
             "",
             "Jamming BLE frequencies",
             "Press any key to stop..."
@@ -2515,10 +2518,13 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
         showAttackResult(true, "BLE jamming stopped");
         return true;
     }
+
     showAttackResult(false, "Failed to start BLE jamming");
     return false;
 }
+#endif
 
+#if !defined(NO_NRF24)
 bool MultiConnectionAttack::jamAndConnect(NimBLEAddress target) {
     AutoCleanup cleanup([]() { BLEStateManager::deinitBLE(true); });
 
@@ -2554,9 +2560,11 @@ bool MultiConnectionAttack::jamAndConnect(NimBLEAddress target) {
         else showAttackResult(true, "Connected but exploit failed");
         return true;
     }
+
     showAttackResult(false, "Jam & Connect attack failed");
     return false;
 }
+#endif
 
 void MultiConnectionAttack::cleanup() {
     for (auto &client : activeConnections) {
@@ -4722,11 +4730,6 @@ void runForceHIDInjection(NimBLEAddress target) {
     if (!script.isEmpty()) { ducky.forceInjectDuckyScript(target, script, "", 0); }
 }
 
-void runJamConnectAttack(NimBLEAddress target) {
-    MultiConnectionAttack multi;
-    multi.jamAndConnect(target);
-}
-
 void runMultiTargetAttack() {
     std::vector<NimBLEAddress> targets;
     String result = selectMultipleTargetsFromScan("SELECT TARGETS", targets);
@@ -5187,21 +5190,19 @@ void showMemorySubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
 
 void showDoSSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
     const char *options[] = {
-        "Connection Flood", "Advertising Spam", "Jam & Connect (NRF24)", "Protocol Fuzzer"
-    };
+    "Connection Flood", "Advertising Spam", "Protocol Fuzzer"
+};
 
-    int choice = showSubMenu("DoS Attacks", options, 4);
-    if (choice == -1) return;
+int choice = showSubMenu("DoS Attacks", options, 3);
+if (choice == -1) return;
 
-    DoSAttackServiceClass dos;
-    MultiConnectionAttack multi;
+DoSAttackServiceClass dos;
 
-    switch (choice) {
-        case 0: dos.connectionFlood(target); break;
-        case 1: dos.advertisingSpam(target); break;
-        case 2: multi.jamAndConnect(target); break;
-        case 3: runProtocolFuzzer(target); break;
-    }
+switch (choice) {
+    case 0: dos.connectionFlood(target); break;
+    case 1: dos.advertisingSpam(target); break;
+    case 2: runProtocolFuzzer(target); break;
+}
 }
 
 void showPayloadSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
